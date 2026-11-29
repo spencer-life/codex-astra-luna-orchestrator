@@ -1,17 +1,11 @@
 # Luna-root sessions
 
-This file remains for compatibility with older links; the personal v3 setup no longer
-maintains separate Plus/Pro orchestration profiles.
+This guide preserves older Plus-plan links. The maintained setup uses one routing
+policy across plans. To run a primary session on Luna when available, select
+GPT-6 Luna and your preferred supported effort in the Codex picker. The
+repository's saved default is GPT-6.2 Sol High.
 
-To run the whole primary thread on Luna, choose **GPT-6 Luna** in the Codex picker or
-start the CLI with the Luna model. The active primary model is treated as the root and
-is not overridden by the routing skill.
-
-Named roles remain pinned independently:
-
-- explorer/researcher: GPT-6 Luna Medium
-- worker/tester: GPT-6 Luna High
-- reviewer: GPT-6.1 Sol Medium
-
-If you truly want an all-Luna topology including review, that is a separate maintained
-policy change rather than a session picker override.
+That choice changes the primary thread. The explorer, researcher, worker, tester,
+and generic fallback keep their configured Astra routing. For substantial
+independent review in a Luna-root session, request Luna with supported Extra High
+(`xhigh`) effort explicitly. See [personal routing defaults](../PERSONAL.md).

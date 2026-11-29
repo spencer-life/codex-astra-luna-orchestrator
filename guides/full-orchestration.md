@@ -1,39 +1,20 @@
-# Personal v3 orchestration
+# Coordinating a multi-stage change
 
-The maintained personal setup uses GPT-6.1 Sol as the default root and GPT-6 Luna for
-bounded execution roles. The active session model remains the root, so picker/CLI
-overrides are supported.
+Start with the requested outcome, the next action that determines progress, and
+the independent work that can begin now. The root owns architectural decisions,
+integration, and visual judgment, including browser checks. Give each worker a
+bounded question or file scope, an acceptance condition, and the evidence to
+return. Assign each mutable file to one writer at a time.
 
-```text
-active root (default GPT-6.1 Sol High)
-├── explorer       Luna Medium · read-only
-├── researcher     Luna Medium · read-only
-├── worker         Luna High   · workspace-write
-├── tester         Luna High   · workspace-write
-└── reviewer       GPT-6.1 Sol Medium · read-only
-```
+Reassess assignments when a worker returns, a dependency clears, or the work
+moves into implementation, testing, or review. A new independent check can start
+as soon as its inputs are ready. Reuse a worker when its existing context helps.
+If the next action depends on an outstanding result and there is no independent
+work ready, wait for that result. The four spawned-thread slots are a ceiling.
 
-Generic fallback is Luna High. Spawned concurrency is four. Substantive repository
-discovery and the other delegation-gate triggers spawn bounded specialists rather than
-remaining in the root. Semble is called directly through its MCP/CLI; there is no
-solver or Semble-search subagent.
-
-The managed config fragment is:
-
-```toml
-model = "gpt-6.1-sol"
-model_reasoning_effort = "high"
-
-[features.context_management]
-experimental_mode = true
-
-[agents]
-enabled = true
-max_concurrent_threads_per_session = 4
-default_subagent_model = "gpt-6-luna"
-default_subagent_reasoning_effort = "high"
-```
-
-The installer merges only these owned settings. Local permission profiles, Auto-review,
-MCP/plugins, service tier, voice/audio settings, and other machine-specific config are
-preserved.
+Before delivery, integrate the results and inspect the relevant evidence. For a
+substantial review, request the active root model and Extra High (`xhigh`) effort
+explicitly. If that model does not support Extra High, choose a supported effort
+and disclose the choice. Verify the resolved pair. If you cannot obtain or verify
+the active root model for the reviewer, report the gap in independent review. See
+[personal routing defaults](../PERSONAL.md).

@@ -4,78 +4,77 @@ Maintained source:
 https://github.com/spencer-life/codex-astra-luna-orchestrator/tree/personal
 
 Read the repository's current `AGENTS.md` and `PERSONAL.md` before maintenance.
-`orchestrator/` is authoritative; installed `~/.codex/agents/` and
-`~/.agents/skills/astra-orchestrator/` files are applied copies. The config fragment
-owns only its declared portable settings, not the whole installed
-`~/.codex/config.toml`.
+`orchestrator/` is authoritative; installed agents and skill files are applied
+copies. The config fragment owns only portable allowlisted settings.
 
-Make approved changes in the repository, validate/test/review and commit, then use
-the guarded mise sync/compatibility/plan/apply/status workflow. Preserve drift,
-unrelated settings, explicit session choices, permissions, MCP/plugins, service tier,
-voice/audio preferences, and other machine-local configuration.
+Make changes in the repository, validate/test/review and commit, then use the
+guarded mise sync/compatibility/plan/apply/status workflow. Preserve local drift,
+unrelated settings, explicit session choices, permissions, providers, MCP/plugins,
+service tier and voice/audio preferences.
 
-## Choosing and recovering the checkout
+## Checkout and recovery
 
-Before maintenance, inspect the installed state/receipt and select the checkout at
-its recorded source root and branch. Reuse that maintained checkout when it exists;
-do not rewrite receipt identity to move between duplicate checkouts, and do not
-apply from a worktree whose root conflicts with the receipt. Before reconciling or
-resetting it, inspect tracked, staged, unstaged, untracked, and local-only Git work.
-Preserve any unique work durably before cleanup; never discard it as stale without
-checking. Once the receipt-bound checkout is clean and current, run the guarded
-sync, validate, test, local-catalog compatibility, plan, apply, and status workflow.
+Before sync, installation or recovery, inspect the private receipt and use its
+recorded source root and branch. Do not rewrite receipt identity to move between
+checkouts. Inspect and preserve tracked, staged, unstaged, untracked and local-only
+work before reconciling a checkout. Review branches can validate source and run
+tests without installing; apply requires clean committed `personal` source.
 
-## v6 migration
+Do not delete receipts or local files to defeat ownership guards. Restore affected
+files and their matching receipt from a single backup generation when recovery is
+needed. Keep private settings, receipts, catalogs and backups out of the repository.
 
-The current receipt owns nine files: config, five roles, the skill and two
-references. v1 adds the references and retires obsolete roles; v2 retires its
-obsolete roles. v1/v2 also retire the previously managed `agents.max_depth`.
-v4/v5 back up and retire the UI specialist only if it matches the receipt.
-v1–v3 never owned that role, and a custom file at that path is left alone.
+## v7 migration
 
-Every new managed destination must be absent. A changed or missing retired file
-blocks migration rather than authorizing an overwrite. Do not delete receipts or
-local files to defeat ownership guards. See `PERSONAL.md` for recovery.
+The current receipt owns eight files: config, five roles, skill and this reference.
+Migration accepts v1–v6 receipts and goes directly to the current layout.
+v1/v2 retire their obsolete roles and managed depth setting; v4/v5 retire their
+receipt-owned UI role; v2–v6 retire their obsolete reference. Never remove a file
+that its prior receipt did not own. A changed, missing or symlinked owned retired
+file blocks migration. Apply backs up affected state and rolls back on failure.
+A custom file recreated at a retired path after v7 remains unmanaged.
 
-## Models and runtime compatibility
+## Model and client compatibility
 
-The documented model/effort matrix was updated on 2026-11-19 to include GPT-6.2
-Sol, alongside GPT-6.1 Sol, GPT-6.1 Terra `xhigh`, GPT-6 Sol, and Luna. `orchestrator:validate` checks structure and that
-dated matrix; it does not prove account availability. On Codex CLI 0.156.1,
-`codex debug models` emits the raw local catalog JSON accepted by the compatibility
-check. It is a debug subcommand,
-so after a CLI update first
-confirm it remains listed by `codex debug --help`; if it is unavailable or its output
-schema changed, stop and inspect the supported local catalog mechanism. Never
-fabricate catalog data. For this release, use:
+The documented matrix was checked 2026-11-28 and includes both GPT-6.2 models.
+Structural validation does not prove availability in a particular account.
+The saved root remains GPT-6.2 Sol High; explorer uses Astra Low and the other
+non-review specialists and generic fallback use Astra Medium. Explicit primary
+session selections are preserved.
 
-```sh
-codex debug models > /tmp/codex-model-catalog.json
-mise run orchestrator:compatibility -- --model-catalog /tmp/codex-model-catalog.json
-```
+Capture the installed client's effective model catalog through
+`orchestrator:compatibility -- --refresh-catalog`, or supply a genuine catalog
+with `--model-catalog PATH`. The underlying `codex debug models` command is present
+in published CLI 0.172.0. Check current help/schema after updates.
+Its output may be cached; a new capture is not proof of a fresh server response.
+Verify provenance/freshness where material, and never fabricate catalog data.
 
-against a fresh local catalog, then verify effective root and spawned-role selections
-in a new session. Non-review role files pin specialist model/effort. The root is the active
-primary-session model: an explicit picker or CLI choice is respected.
+Non-review role pins override conflicting spawn settings. Use an available
+unpinned route with explicit model and effort when a task needs another pair.
+The reviewer is intentionally unpinned: pass the active root's exact model and an
+explicit supported effort, normally xhigh for substantial reviews. Static catalog
+validation does not prove dynamic routing. Verify the resolved reviewer model
+before relying on review; disclose missing model verification or effort evidence.
 
-Verify GPT-6.2 Sol High as the maintained default root and check the pinned Luna
-roles against the local catalog. The reviewer is intentionally unpinned and
-receives the active root model at spawn. Verify the resolved reviewer in-session;
-static catalog validation does not verify dynamic routing. The root handles actual
-visual QA; an independent code review is not a replacement. Audio and realtime options remain machine-local.
+The root performs visual and browser verification. Code review alone cannot
+establish visual quality. Use the runtime's actual worker capacity and lifecycle;
+do not assume V1 close behavior applies to V2.
 
-Experimental context management is deliberately enabled in the managed config.
-`max_depth` is deliberately absent; current Codex marks it V1-only and ignored by V2.
+## Permissions and retained context setting
 
-## Permissions boundary
+Custom agents inherit parent sandbox and permissions. Existing `sandbox_mode`
+fields do not enforce per-role boundaries; non-edit instructions are behavioral
+constraints. Preserve parent permission and approval configuration.
 
-The orchestrator does not own `default_permissions`, Workspace Tools or other named
-`[permissions]` profiles, Auto-review/approval selection, MCP/plugin policy, or
-service tier. Current Codex custom agents inherit the parent's sandbox and
-permissions; the existing specialist `sandbox_mode` entries do not enforce
-role-specific read/write boundaries. Enforce filesystem and action permissions
-through the parent session and preserve the active local permission configuration.
+The experimental context-management flag stays managed for receipt compatibility.
+Current official docs mark it unavailable; do not claim a context/cache benefit.
+Removing that key requires a deliberate ownership migration. `max_depth` remains
+absent because current Codex documents it as V1-only.
 
-After applying changed configuration or instructions, start a new Codex session.
-The workflow does not restart existing sessions or rewrite an explicitly selected
-model in a running thread.
+After installing changed configuration or instructions, use a new Codex session.
+Apply does not restart running work or rewrite an explicitly selected model.
+
+Official references checked 2026-11-28:
+[GPT-6.2 prompting](https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra),
+[subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents),
+[configuration](https://learn.chatgpt.com/docs/config-file/config-reference).

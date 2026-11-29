@@ -30,7 +30,8 @@ clean committed source. Start a new Codex session after installed instructions c
 
 ## Collaboration
 
-Use `astra-orchestrator` for substantive work and delegate bounded discovery,
-implementation, and useful independent checks. The root owns architecture,
-integration, and final verification; keep one writer per file.
+Use the [astra-orchestrator skill](orchestrator/skills/astra-orchestrator/SKILL.md)
+for substantive work. It owns routing, continuing delegation, review and evidence
+handoffs. The root owns architecture, visual judgment, integration and final
+verification; keep one writer per file, including tests.
 For performance investigations and usage reporting, read [PERFORMANCE.md](PERFORMANCE.md).

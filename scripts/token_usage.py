@@ -38,12 +38,14 @@ USAGE_KEYS = (
 
 
 RATE_CARD = {
-    "checked": "2026-10-26",
+    "checked": "2026-11-28",
     "source": "https://learn.chatgpt.com/docs/pricing",
     "unit": "Standard-rate credit equivalent per million tokens",
     "note": "Comparison baseline only, irrespective of observed tier. Not an actual charge, current live quote, or included-plan allowance conversion. No Fast multiplier, promotions, tools, or long-context adjustments applied.",
 }
 STANDARD_RATES = {
+    "gpt-6.2-astra": (200, 10, 1000),
+    "gpt-6.2-sol": (50, 2.5, 250),
     "gpt-6-astra": (250, 25, 1250),
     "gpt-6-sol": (50, 5, 250),
     "gpt-6.1-sol": (50, 2.5, 250),

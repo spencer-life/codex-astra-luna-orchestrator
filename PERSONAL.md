@@ -1,176 +1,182 @@
 # Maintaining the personal setup
 
-## One source for ChatGPT and Codex
+## Source and ownership
 
 Use **https://github.com/spencer-life/codex-astra-luna-orchestrator/tree/personal**.
-Installed files are applied copies, not a competing source. Read `AGENTS.md` before
-repository changes.
+Read [AGENTS.md](AGENTS.md) before repository changes. Installed files are applied
+copies of the maintained source:
 
-The maintained personal source is:
+- `orchestrator/config.toml`: saved root, four owned agent settings and the retained
+  experimental context setting.
+- `orchestrator/agents/*.toml`: five specialist instructions.
+- `orchestrator/skills/astra-orchestrator/SKILL.md`: the execution workflow.
+- Its `references/maintenance.md`: on-demand maintenance guidance.
+- `scripts/orchestrator_sync.py`, `mise.toml` and tests: guarded maintenance.
+- `scripts/token_usage.py` and [PERFORMANCE.md](PERFORMANCE.md): usage evidence.
 
-- `orchestrator/config.toml`: default root, experimental context management, and
-  four owned `[agents]` settings.
-- `orchestrator/agents/*.toml`: five explicitly configured specialist roles.
-- `orchestrator/skills/astra-orchestrator/SKILL.md`: the maintained upstream
-  Astra Orchestrator skill, adapted only to this setup's active-root behavior,
-  configured model efforts, and reference links.
-- `references/maintenance.md` and `references/semble.md`: on-demand guidance.
-- `scripts/orchestrator_sync.py`, `mise.toml`, and tests: guarded maintenance.
-- `scripts/token_usage.py` and `PERFORMANCE.md`: read-only metrics and limits.
-
-Do not publish the full installed config, credentials, permission profiles, providers,
-MCP/app settings, private paths, sessions, logs, receipts, or backups. Do not edit
-installed copies as the normal update path.
+Keep installed configs, credentials, permission profiles, providers, app settings,
+private paths, sessions, catalogs, receipts and backups private. Edit maintained
+source rather than installed copies.
 
 ## Current defaults and routing
 
-The maintained default root is **GPT-6.2 Sol High**. The active session model is the
-root, so an explicit picker or CLI choice such as GPT-6 Luna is respected for the
-whole primary thread rather than being overwritten by the skill.
+Routing updated **2026-11-28**. The saved default root remains **GPT-6.2 Sol High**.
+Preserve the user's active primary model and effort, including explicitly selected
+Astra, Sol or Luna sessions.
 
-Configured specialists:
+| Role | Model / effort | Task |
+| --- | --- | --- |
+| explorer | GPT-6.2 Astra Low | Bounded code mapping; no edits |
+| researcher | GPT-6.2 Astra Medium | Version-specific facts; no edits |
+| worker | GPT-6.2 Astra Medium | Assigned non-visual implementation |
+| tester | GPT-6.2 Astra Medium | Focused verification; edits only to assigned tests |
+| reviewer | Exact active-root model, explicit supported review effort | Independent no-edit review |
+| generic fallback | GPT-6.2 Astra Medium | Explicitly scoped work |
 
-- explorer: GPT-6 Luna Medium, read-only
-- researcher: GPT-6 Luna Medium, read-only
-- worker: GPT-6 Luna High, workspace-write
-- tester: GPT-6 Luna High, workspace-write
-- reviewer: active root model, explicitly selected at spawn, read-only
-- generic fallback: GPT-6 Luna High
+For substantial independent reviews select `xhigh` when the active model supports
+it; otherwise explicitly choose a supported effort and disclose the difference.
+Both reviewer fields remain unpinned. A model-only request can inherit the generic
+Medium effort; omitting both can select the generic Astra model. Verify the
+resolved model before relying on review and disclose any effort uncertainty.
 
-The maintained skill is based on upstream `donvito/codex-astra-luna-orchestrator`
-commit `f5efba0`, file
-`profiles/GPT6-SolMedium-LunaMax/agents/skills/astra-orchestrator/SKILL.md`.
-The source skill was adapted to preserve this setup's active-root behavior and
-configured non-review specialist efforts, require same-model independent review,
-and link the two repository reference files required by source validation. The
-reviewer is intentionally unpinned; verify the spawned reviewer resolves to the
-active root model rather than the generic Luna default.
+Other roles pin both fields. Those pins take precedence over spawn overrides.
+Use an available unpinned agent with explicit settings and a complete brief when
+a task calls for another pair. Do not silently alias an unavailable model.
 
-The original five role files in `orchestrator/agents/` follow upstream profile
-`profiles/GPT6-SolMedium-LunaMax/codex/agents/` at commit
-`f5efba0f957a1e3f0671e629ccc2c655725a7e7b`. Non-review roles retain this setup's
-model and effort pins. The reviewer role keeps upstream review guidance with
-model and effort unpinned. The root handles visual design,
-UI implementation that needs visual judgment, and browser/computer-use checks.
-Non-visual subtasks can still be delegated when useful.
+The root owns dispatch, architecture, integration, visual decisions, frontend work
+requiring visual judgment, browser verification and final acceptance. Assign
+independent work early, reassess as work becomes ready, and reuse relevant workers
+for follow-ups. The skill owns this workflow; do not duplicate it in global guidance.
 
-Keep at most four spawned threads open. The cap is capacity, not a target. No
-`max_depth` setting is managed in v3; current Codex documents that setting as
-V1-only and ignored by V2.
+The configured cap is four spawned workers across the session tree, excluding
+the primary in native Codex. Respect lower host limits. Current native V2 can
+unload eligible idle residents; V1 has an explicit close lifecycle. Use the exposed
+tools rather than assuming every completed worker must be closed. `max_depth`
+is not managed because current Codex documents it as V1-only.
 
-The managed config enables:
+## Provenance
+
+The original skill and five roles were based on upstream
+`donvito/codex-astra-luna-orchestrator` commit
+`f5efba0f957a1e3f0671e629ccc2c655725a7e7b`, under
+`profiles/GPT6-SolMedium-LunaMax/`. The personal adaptations now include the
+active-root policy, Astra specialist efforts, explicit same-model review,
+ongoing dispatch and evidence ownership. This is a personal revision, not a
+claim that upstream has adopted it.
+
+Keep `main` as the last-reviewed upstream snapshot. The audit update does not
+advance upstream provenance or change that branch.
+
+## Local settings and context
+
+Permissions, Auto-review/approval settings, providers, MCP/plugins, service tier,
+voice/audio and other machine-local settings are outside this repository's scope.
+Custom agents inherit parent permissions. Their non-edit instructions do not create
+separate filesystem sandboxes.
+
+The owned config retains:
 
 ```toml
 [features.context_management]
 experimental_mode = true
 ```
 
-Treat model/effort picker changes and context-management behavior as runtime facts:
-do not claim cache or compaction behavior that was not actually observed.
+The [current configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
+marks this experimental feature unavailable (checked 2026-11-28). It remains for
+receipt compatibility, without a claimed context or cache benefit. Retiring the key
+would require a deliberate ownership migration, not manual deletion.
+Treat actual cache and compaction behavior as runtime evidence.
 
-## Local permissions and voice stay local
+## Review, commit and apply
 
-The public repository does not own `default_permissions`, named `[permissions]`
-profiles such as Workspace Tools, Auto-review/approval configuration, MCP/plugin
-settings, service tier, or sandbox policy. Current custom agents inherit the
-parent sandbox and permissions. Non-edit instructions are not separate sandbox
-restrictions. The merge/apply path preserves machine-local settings.
-
-Before applying v6, confirm a fresh local catalog advertises `gpt-6.2-sol/high`
-for the default root and the configured Luna pairs. Audio device and realtime
-preferences remain machine-local.
-
-## Review, commit, and apply
-
-Prerequisites are Git, mise, and uv. In the maintained local `personal` checkout:
+Prerequisites on the target host are Git, mise, uv and a compatible Codex client.
+Use the maintained checkout recorded in the installed receipt before sync, plan,
+apply or recovery. Preserve tracked, staged, unstaged, untracked and local-only work.
+Do not rewrite receipt identity to switch checkouts or bypass a branch guard.
 
 ```sh
 mise trust
 mise run orchestrator:sync
 mise run orchestrator:check
 mise run orchestrator:plan
-# Review and commit local edits before applying them.
+# Review and commit source changes before applying.
 mise run orchestrator:apply
 mise run orchestrator:status
 git push origin personal
 ```
 
-Before choosing a checkout for sync, apply, or recovery, inspect the installed
-receipt/state and use its recorded source root. Do not rewrite that identity to move
-between duplicate checkouts or apply from a conflicting worktree. Preserve unique
-local work before reconciling or resetting the receipt-bound checkout; see the
-maintenance reference for the recovery procedure.
+`sync` fast-forwards this fork's `personal` branch. It does not install a candidate
+PR. Review and test remote candidates on their owning branches, then deliver them
+to `personal`. Apply requires clean committed source and the receipt-bound
+checkout. Source validation and tests may run on a review checkout without
+installing into its home.
 
-`sync` fast-forwards only from this fork's `personal` branch. It does not install
-an unmerged PR. For remote candidates, review and test their branch first, then merge
-approved changes into `personal`. A plan requires the maintained checkout identity;
-do not bypass the branch guard to install a feature branch.
+`orchestrator:check` runs validation, tests and compatibility against a captured
+`codex debug models` catalog. It checks that the command is exposed and removes
+its temporary JSON afterward. The command can return cached data; capture time
+does not prove a new server fetch. Inspect the catalog's provenance/freshness when
+availability matters. Do not fabricate a catalog or clear unrelated state.
 
-`orchestrator:check` runs source validation, the existing test suite, and compatibility
-against a freshly captured `codex debug models` catalog. It verifies that the installed
-CLI exposes that command and removes the temporary catalog afterward. It does not
-apply files or run a model request. The standalone validation, test, and compatibility
-tasks remain available; `orchestrator:compatibility -- --model-catalog PATH` accepts
-an explicitly supplied catalog, and `--refresh-catalog` captures a new one.
+The command is present in published Codex CLI **0.172.0** source (2026-11-24).
+After client updates, check supported help/schema rather than assuming a command
+is gone or that a debug interface is permanent.
+`orchestrator:compatibility -- --model-catalog PATH` uses a supplied catalog;
+`--refresh-catalog` captures the installed client's effective catalog.
 
-The source validator uses the documented model/effort matrix updated **2026-11-19** to include GPT-6.2 Sol.
-That is structural evidence, not proof of account availability. Before installing new
-model selections, run the compatibility check against a fresh local Codex model
-catalog and verify the effective selections in a new session. Never silently alias an
-unavailable model.
+The model/effort matrix was checked **2026-11-28** and includes both GPT-6.2 Astra
+and Sol at `low`, `medium`, `high`, `xhigh` and `max`. It does not claim account
+availability or client-only effort support. Verify the saved Sol High root, Astra
+Low/Medium specialists and any explicit session choice against the actual client.
+Compatibility validates static selections; dynamic reviewer routing needs session
+evidence.
 
-## Receipt version 6 migration
+After changed configuration or instructions are applied, use a new Codex session.
+Apply does not restart running work or replace an explicit model choice.
 
-The v6 source has nine managed files: config, five roles, one skill, and two
-references. Migration is direct; it never installs the retired UI role on the
-way through.
+## Receipt version 7 migration
 
-- v1 adds missing references and retires its two obsolete roles.
-- v2 retires its two obsolete roles; v1/v2 also retire managed `agents.max_depth`.
-- v3 never owned the UI specialist; any custom file at that path is left alone.
-- v4/v5 retire `.codex/agents/ui_specialist.toml` only if it matches the receipt.
-  A missing, changed, or symlinked former role stops the migration.
+The v7 source has eight managed files: config, five roles, skill and one reference.
+Migration goes directly from a supported v1–v6 receipt to the current layout.
 
-The prior role, other affected files, and the prior receipt are backed up before
-apply. If application fails, the guarded workflow restores them.
+- v1 adds the current maintenance reference and retires its obsolete roles.
+- v2 retires its obsolete roles; v1/v2 also retire managed `agents.max_depth`.
+- v4/v5 retire the old UI specialist only when it matches the receipt.
+- v2–v6 retire the obsolete reference that those receipts owned.
+- Files never owned by a prior receipt remain untouched. In particular, v1
+  custom reference files and custom UI roles outside the owning versions remain.
+- A changed, missing or symlinked receipt-owned retired file stops migration.
 
-## Apply protections and recovery
+Backups include affected files and the matching prior receipt. Failed apply restores
+them. Once v7 no longer owns a retired path, a custom file recreated there remains
+unmanaged.
 
-Apply merges only allowlisted config values while preserving unrelated settings and
-comments. In particular, Workspace Tools, `default_permissions`,
-`agents.interrupt_message`, Auto-review/approval settings, MCP/apps/plugins,
-service tier, voice/audio preferences, and other private machine configuration remain
-local.
+## Protection and recovery
 
-The workflow validates source structure, exact managed paths, role TOML, skill YAML
-and references, model/effort pairs, secret patterns, installed hashes/settings,
-symlinks, checkout identity, and concurrent edits. It locks applies, snapshots and
-backs up affected state, rechecks before writing, and skips unchanged bytes.
+Apply merges only allowlisted values while preserving unrelated settings and
+comments, including `default_permissions`, named permission profiles,
+`agents.interrupt_message`, MCP/plugins, approvals, service tier and audio.
+
+The workflow validates exact source paths, role TOML, skill YAML and references,
+model/effort pairs, secret patterns, installed hashes/settings, symlinks, checkout
+identity and concurrent edits. Applies lock, back up, recheck before writing and
+skip unchanged bytes.
 
 State: `~/.local/state/astra-orchestrator/state.json`  
 Backups: `~/.local/state/astra-orchestrator/backups/`
 
-Keep both private because config backups include unrelated local settings. Do not edit
-receipt hashes to bypass drift. Preserve newer local work before recovery and restore
-files plus the matching receipt from one backup generation only.
-
-After an apply changes configuration, role instructions, or the skill, start a new
-Codex session. Apply does not restart running sessions or override an explicit model
-selection already active in a thread.
+Keep both private because backups contain local configuration. Never alter receipt
+hashes to bypass drift. Preserve unique work before recovery and restore files plus
+their matching receipt from one backup generation.
 
 ## Original-project updates
 
-`origin` is this fork; `upstream` is
+`origin` is this personal fork; `upstream` is
 `https://github.com/donvito/codex-astra-luna-orchestrator.git`.
-Run `mise run orchestrator:upstream` to fetch the original `upstream/main` and
-preview changes without modifying maintained or installed files. Role comparisons
-exclude only `model` and `model_reasoning_effort`; every other role field is compared.
-The skill comparison uses local `main` as the last-reviewed upstream snapshot,
-so personal model/effort topology and maintenance links do not create repeated diffs.
-The preview reports the exact baseline and candidate commits.
+Run `mise run orchestrator:upstream` to fetch and preview original changes without
+modifying maintained or installed files. Role comparisons exclude only model and
+effort; skill comparison uses local `main` as the last-reviewed upstream snapshot.
 
-Keep `main` upstream-only. After porting reviewed skill changes and committing them
-on `personal`, advance local `main` to the reviewed upstream commit. Leave that
-baseline unchanged while skill updates are deferred. Record the imported upstream
-commit in the provenance above. Never merge `personal` into `main` or automatically
-install upstream templates.
+Port reviewed changes to `orchestrator/` while preserving the current personal
+policy. Only then advance the upstream baseline and record its exact commit.
+Leave the baseline unchanged for deferred changes. Never merge `personal` into
+`main` or automatically install upstream templates.

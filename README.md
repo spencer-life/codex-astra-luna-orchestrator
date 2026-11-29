@@ -1,16 +1,41 @@
 # Personal Codex orchestrator
 
 The maintained setup is on the
-[`personal` branch](https://github.com/spencer-life/codex-astra-luna-orchestrator/tree/personal),
-with installable source under [`orchestrator/`](orchestrator/). Installed Codex
-files are applied copies, not a competing source.
+[`personal` branch](https://github.com/spencer-life/codex-astra-luna-orchestrator/tree/personal).
+Edit the installable source under [`orchestrator/`](orchestrator/), validate and
+review it, then apply the committed source through the guarded workflow in
+[PERSONAL.md](PERSONAL.md). Installed files are applied copies.
 
-**ChatGPT and Codex: edit the same maintained files, validate, review, commit, then
-apply.** Read [PERSONAL.md](PERSONAL.md) for the guarded workflow and recovery.
-[PERFORMANCE.md](PERFORMANCE.md) records the current routing and measurement basis.
+## Routing
+
+The saved root default is **GPT-6.2 Sol High**. An explicit model or effort choice
+in Codex remains active for that primary session.
+
+| Specialist | Model / effort |
+| --- | --- |
+| explorer | GPT-6.2 Astra Low |
+| researcher, worker, tester | GPT-6.2 Astra Medium |
+| reviewer | Exact active-root model; explicitly selected supported xhigh for substantial reviews |
+| generic fallback | GPT-6.2 Astra Medium |
+
+The reviewer remains unpinned. Explicitly choose both model and effort, verify
+the resolved model, and disclose unavailable verification. Other role pins override
+conflicting spawn requests; use an unpinned agent for a task-specific pair.
+
+The [routing skill](orchestrator/skills/astra-orchestrator/SKILL.md) assigns ready
+independent work early and reassesses after results, resolved dependencies, failures
+and review findings. Reuse useful workers, keep file and check ownership explicit,
+and keep the root working on separate tasks while results are pending.
+Four spawned workers is a ceiling, subject to the runtime's capacity.
+
+The root owns architecture, integration, visual decisions, frontend implementation
+requiring visual judgment, browser verification and final acceptance. Specialists
+inherit the parent session's permissions; no-edit instructions are behavioral
+constraints rather than a separate sandbox.
+
+## Maintenance
 
 ```sh
-mise run orchestrator:upstream  # Preview original-project changes when updating
 mise run orchestrator:check
 mise run orchestrator:plan
 # After review and merge/commit on personal:
@@ -18,45 +43,23 @@ mise run orchestrator:apply
 mise run orchestrator:status
 ```
 
-The default root is GPT-6.2 Sol at high reasoning. A model or effort selected in the
-Codex picker/CLI remains the active root for that session, so a Luna-only session is
-supported without rewriting the shared configuration. Explorer/researcher use GPT-6
-Luna Medium; worker/tester and generic fallback use GPT-6 Luna High. The
-independent no-edit reviewer uses the active root model, selected explicitly
-at spawn. The root directly handles visual design, frontend work that needs
-visual judgment, and browser verification.
-Spawned concurrency is capped at four. Actual tool permissions and sandboxing
-are inherited from the parent Codex session.
+Use the receipt-bound checkout for installation. Source validation and tests can
+run on a review branch; apply requires committed `personal` source.
+[PERSONAL.md](PERSONAL.md) owns recovery, model-catalog checks and migration.
+[PERFORMANCE.md](PERFORMANCE.md) owns measurement and dated rate evidence.
 
-The routing skill and role instructions follow the original upstream templates,
-with personal role settings retained. Review intentionally has no fixed model or
-effort. The root owns architecture,
-integration, and final verification; bounded work and useful independent checks
-are delegated to specialists.
+The v7 source contains **eight files**: one config fragment, five roles, one skill
+and one maintenance reference. Guarded migration accepts v1–v6 receipts, backs up
+affected state and removes only unchanged receipt-owned retired files. Preserve
+custom files and local drift.
 
-Semble is used directly through its installed MCP/CLI rather than through a dedicated
-subagent. The maintained configuration enables experimental context management.
-`max_depth` is no longer managed because current Codex V2 ignores that V1-only
-setting.
+The experimental context-management flag remains solely for receipt compatibility.
+Current official docs mark the feature unavailable; no active benefit is assumed.
+The repository does not manage permissions, providers, MCP/plugins, service tier,
+credentials, audio or other machine-local settings.
 
-The v6 maintained source contains **nine files**: one config fragment, five role
-files, one routing skill, and two on-demand references. Guarded migration accepts
-v1–v5 receipts. It backs up and retires only the matching, receipt-owned UI
-specialist from v4/v5, and leaves unowned files alone.
-
-The repository deliberately does **not** own the full `~/.codex/config.toml`.
-Workspace Tools permission profiles, Auto-review/approval choices, MCPs/plugins,
-service tier, audio devices, voice selection, desktop preferences, credentials, and
-machine-specific settings stay local.
-
-Before applying, use a Codex CLI with a current catalog that advertises
-`gpt-6.2-sol/high` and the remaining Luna model/effort pairs.
-Machine-local audio and realtime preferences remain outside the managed fragment.
-
-The skill's filesystem path and frontmatter name remain `astra-orchestrator` for
-installation compatibility, with the upstream orchestrator structure adapted to the configured model efforts.
-
-`main`, inherited `profiles/`, and `setup.sh`/`setup.ps1` remain upstream
-reference material rather than the personal apply path. Original project:
+The `astra-orchestrator` skill name remains stable for installation compatibility.
+`main`, inherited `profiles/`, and `setup.sh`/`setup.ps1` are upstream reference
+material rather than the personal apply path. Original project:
 [donvito/codex-astra-luna-orchestrator](https://github.com/donvito/codex-astra-luna-orchestrator).
 Licensed under [Apache 2.0](LICENSE).

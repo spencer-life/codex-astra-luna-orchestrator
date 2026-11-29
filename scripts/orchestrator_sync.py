@@ -69,7 +69,7 @@ ROLE_NAMES = UPSTREAM_ROLE_NAMES
 DYNAMIC_REVIEW_ROLE = "reviewer"
 ROLE_MODEL_KEYS = ("model", "model_reasoning_effort")
 SKILL_PATH = Path("orchestrator/skills/astra-orchestrator/SKILL.md")
-REFERENCE_NAMES = ("maintenance.md", "semble.md")
+REFERENCE_NAMES = ("maintenance.md",)
 REFERENCE_FILES = tuple(SKILL_PATH.parent / "references" / name for name in REFERENCE_NAMES)
 SOURCE_FILES = (
     SOURCE_CONFIG,
@@ -130,43 +130,35 @@ V2_DESTINATIONS = {
     },
     SKILL_PATH: Path(".agents/skills/astra-orchestrator/SKILL.md"),
 }
-V2_DESTINATIONS.update({
-    path: Path(".agents/skills/astra-orchestrator/references") / path.name
-    for path in REFERENCE_FILES
-})
+# These retired paths belong only to versions that recorded their hashes.
+RETIRED_REFERENCE = Path(".agents/skills/astra-orchestrator/references/semble.md")
+RETIRED_REFERENCE_SOURCE = SKILL_PATH.parent / "references" / RETIRED_REFERENCE.name
+V2_DESTINATIONS.update({path: DESTINATIONS[path] for path in REFERENCE_FILES})
+V2_DESTINATIONS[RETIRED_REFERENCE_SOURCE] = RETIRED_REFERENCE
+V3_V6_DESTINATIONS = {**DESTINATIONS, RETIRED_REFERENCE_SOURCE: RETIRED_REFERENCE}
 UI_ROLE_SOURCE = Path("orchestrator/agents/ui_specialist.toml")
 UI_ROLE_DESTINATION = Path(".codex/agents/ui_specialist.toml")
-# Keep old receipt path sets exact so a retirement never trusts an unowned file.
-V4_V5_DESTINATIONS = {**DESTINATIONS, UI_ROLE_SOURCE: UI_ROLE_DESTINATION}
+V4_V5_DESTINATIONS = {**V3_V6_DESTINATIONS, UI_ROLE_SOURCE: UI_ROLE_DESTINATION}
 DESTINATIONS_BY_VERSION = {
     1: V1_DESTINATIONS,
     2: V2_DESTINATIONS,
-    3: DESTINATIONS,
+    3: V3_V6_DESTINATIONS,
     4: V4_V5_DESTINATIONS,
     5: V4_V5_DESTINATIONS,
-    6: DESTINATIONS,
+    6: V3_V6_DESTINATIONS,
+    7: DESTINATIONS,
 }
 V1_ADDED_SOURCES = set(REFERENCE_FILES)
-MIGRATION_RETIREMENTS = {
-    1: {
-        Path(".codex/agents/research_verifier.toml"),
-        Path(".codex/agents/semble-search.toml"),
-    },
-    2: {
-        Path(".codex/agents/solver.toml"),
-        Path(".codex/agents/semble-search.toml"),
-    },
-    4: {UI_ROLE_DESTINATION},
-    5: {UI_ROLE_DESTINATION},
-}
-STATE_VERSION = 6
+STATE_VERSION = 7
 # Documentation snapshot, not an assertion about any account's live availability.
 # https://developers.openai.com/api/docs/models/gpt-6.1-terra
 # https://developers.openai.com/api/docs/models/gpt-6.2-sol
-MODEL_SUPPORT_CHECKED = "2026-11-19"
+# https://developers.openai.com/api/docs/models/gpt-6.2-astra
+MODEL_SUPPORT_CHECKED = "2026-11-28"
 REASONING_EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 MODEL_EFFORTS = {
     "gpt-6-astra": REASONING_EFFORTS,
+    "gpt-6.2-astra": REASONING_EFFORTS,
     "gpt-6.2-sol": REASONING_EFFORTS,
     "gpt-6.1-sol": REASONING_EFFORTS,
     "gpt-6.1-terra": REASONING_EFFORTS | {"none"},
@@ -386,7 +378,7 @@ def run_compatibility(repo: Path, catalog_path: Path) -> dict[str, Any]:
         fail(f"invalid model catalog: {exc}")
     return {"status": "catalog-compatible", "checked_roles": len(pairs),
             "catalog_sha256": sha256_file(catalog_path),
-            "note": "Advertised catalog support only; refresh locally and verify effective settings in a new session. No request was run."}
+            "note": "Catalog advertisement only. Codex may return cached data. Verify effective settings in a new session. No model request was run."}
 
 
 def run_fresh_compatibility(repo: Path) -> dict[str, Any]:
@@ -408,7 +400,7 @@ def run_fresh_compatibility(repo: Path) -> dict[str, Any]:
     except FileNotFoundError:
         fail("Codex CLI disappeared while refreshing the model catalog")
     if result.returncode:
-        fail("`codex debug models` failed; no cached catalog was used")
+        fail("`codex debug models` failed; the checker did not fall back to another catalog")
     with tempfile.TemporaryDirectory(prefix="orchestrator-model-catalog-") as temp_dir:
         catalog = Path(temp_dir) / "models.json"
         catalog.write_text(result.stdout, encoding="utf-8")
@@ -740,7 +732,7 @@ def get_managed_settings(doc: Any, *, version: int = STATE_VERSION) -> dict[str,
             fail(f"installed config is missing managed setting: {key}")
         result[key] = plain_value(doc[key])
 
-    if version in (3, 4, 6):
+    if version in (3, 4, 6, 7):
         features = doc.get("features")
         context_management = features.get("context_management") if isinstance(features, dict) else None
         if not isinstance(context_management, dict) or "experimental_mode" not in context_management:
@@ -803,7 +795,8 @@ def migration_additions(state: dict[str, Any] | None, home: Path) -> set[Path]:
 def migration_retirements(state: dict[str, Any] | None, home: Path) -> set[Path]:
     if not state or state["version"] == STATE_VERSION:
         return set()
-    return {home / path for path in MIGRATION_RETIREMENTS.get(state["version"], set())}
+    previous = set(DESTINATIONS_BY_VERSION[state["version"]].values())
+    return {home / path for path in previous.difference(DESTINATIONS.values())}
 
 
 def migration_label(state: dict[str, Any] | None) -> str | None:

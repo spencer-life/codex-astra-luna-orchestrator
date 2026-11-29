@@ -34,11 +34,11 @@ description = "Report recorded usage, input sizes, tiers, and Standard-rate equi
 run = "uv run --no-project python scripts/token_usage.py"
 
 [tasks."orchestrator:compatibility"]
-description = "Check selections against a supplied or freshly read local model catalog"
+description = "Check selections against a supplied or captured effective model catalog"
 run = "uv run --script scripts/orchestrator_sync.py compatibility"
 
 [tasks."orchestrator:check"]
-description = "Run source validation, tests, and fresh local model compatibility"
+description = "Run source validation, tests, and effective model-catalog compatibility"
 run = [
   "mise run orchestrator:validate",
   "mise run orchestrator:test",

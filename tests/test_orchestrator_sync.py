@@ -58,8 +58,8 @@ experimental_mode = true
 [agents]
 enabled = true
 max_concurrent_threads_per_session = 4
-default_subagent_model = "gpt-6-luna"
-default_subagent_reasoning_effort = "high"
+default_subagent_model = "gpt-6.2-astra"
+default_subagent_reasoning_effort = "medium"
 interrupt_message = true
 
 [permissions.workspace-tools]
@@ -443,7 +443,7 @@ class UpstreamAndFreshCatalogTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 1, "stale catalog must not be used", "failed")
 
         with mock.patch.object(SYNC.subprocess, "run", side_effect=fake_run):
-            with self.assertRaisesRegex(SYNC.SyncError, "no cached catalog was used"):
+            with self.assertRaisesRegex(SYNC.SyncError, "did not fall back to another catalog"):
                 SYNC.run_fresh_compatibility(self.repo)
 
         with mock.patch.object(SYNC.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "debug help only", "")):

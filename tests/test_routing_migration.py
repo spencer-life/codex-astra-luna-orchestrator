@@ -74,11 +74,13 @@ keep = "unrelated"
             target.parent.mkdir(parents=True, exist_ok=True)
             data = self._legacy_bytes(source)
             if version in (3, 4, 5, 6) and source == sync.SOURCE_CONFIG:
-                # v3/v4 receipts track context; v5 can retain the same
-                # installed value without owning it.
+                # v5 could retain the context flag locally without owning it.
+                settings = sync.source_settings(sync.validate_source_tree(self.repo))
+                if version == 6:
+                    settings["agents"]["default_subagent_model"] = "gpt-6-luna"
+                    settings["agents"]["default_subagent_reasoning_effort"] = "high"
                 data = sync.merged_config_bytes(
-                    target, sync.source_settings(sync.validate_source_tree(self.repo)),
-                    self.legacy_config(), retire_max_depth=True
+                    target, settings, self.legacy_config(), retire_max_depth=True
                 )
             source_bytes[source] = data
             target.write_bytes(data)
@@ -116,8 +118,8 @@ keep = "unrelated"
         self.assertEqual(settings["model_reasoning_effort"], "high")
         self.assertTrue(settings["features"]["context_management"]["experimental_mode"])
         self.assertEqual(settings["agents"]["max_concurrent_threads_per_session"], 4)
-        self.assertEqual(settings["agents"]["default_subagent_model"], "gpt-6-luna")
-        self.assertEqual(settings["agents"]["default_subagent_reasoning_effort"], "high")
+        self.assertEqual(settings["agents"]["default_subagent_model"], "gpt-6.2-astra")
+        self.assertEqual(settings["agents"]["default_subagent_reasoning_effort"], "medium")
         self.assertNotIn("max_depth", config["agents"])
         self.assertEqual(config["default_permissions"], "workspace-tools")
         self.assertEqual(config["permissions"]["workspace-tools"]["description"], "local permission profile")
@@ -143,13 +145,15 @@ keep = "unrelated"
 
     def test_v1_migration_plan_apply_and_noop(self):
         _, _, receipt_before = self.install_receipt(1)
+        unowned = self.home / sync.RETIRED_REFERENCE
+        unowned.parent.mkdir(parents=True)
+        unowned.write_bytes(b"local notes")
         plan = sync.run_plan(self.repo, self.home)
-        self.assertEqual(plan["migration"], "v1-to-v6")
+        self.assertEqual(plan["migration"], "v1-to-v7")
         self.assertEqual(
             plan["new_files"],
             [
                 ".agents/skills/astra-orchestrator/references/maintenance.md",
-                ".agents/skills/astra-orchestrator/references/semble.md",
             ],
         )
         self.assertEqual(
@@ -164,11 +168,12 @@ keep = "unrelated"
 
         result = sync.run_apply(self.repo, self.home, None)
         state = json.loads(self.state_path.read_text())
-        self.assertEqual(state["version"], 6)
+        self.assertEqual(state["version"], 7)
         self.assertEqual(len(state["installed_hashes"]), len(sync.DESTINATIONS))
         self.assertFalse((self.home / ".codex/agents/research_verifier.toml").exists())
         self.assertFalse((self.home / ".codex/agents/semble-search.toml").exists())
         self.assert_current_config()
+        self.assertEqual(unowned.read_bytes(), b"local notes")
 
         for source, dest in sync.DESTINATIONS.items():
             target = self.home / dest
@@ -181,23 +186,23 @@ keep = "unrelated"
         self.assertEqual(sync.run_apply(self.repo, self.home, None)["status"], "already-applied")
 
         manifest = json.loads((Path(result["backup"]) / "manifest.json").read_text())
-        self.assertEqual(sum(bool(v.get("absent")) for v in manifest["files"].values()), 2)
+        self.assertEqual(sum(bool(v.get("absent")) for v in manifest["files"].values()), 1)
         self.assertEqual((Path(result["backup"]) / manifest["state"]).read_bytes(), receipt_before)
 
     def test_v2_migration_plan_apply_and_noop(self):
         self.install_receipt(2)
         plan = sync.run_plan(self.repo, self.home)
-        self.assertEqual(plan["migration"], "v2-to-v6")
+        self.assertEqual(plan["migration"], "v2-to-v7")
         self.assertEqual(plan["new_files"], [])
         self.assertEqual(
             plan["removed_files"],
-            [".codex/agents/semble-search.toml", ".codex/agents/solver.toml"],
+            [str(sync.RETIRED_REFERENCE), ".codex/agents/semble-search.toml", ".codex/agents/solver.toml"],
         )
         self.assertEqual(plan["removed_settings"], ["agents.max_depth"])
 
         result = sync.run_apply(self.repo, self.home, None)
         state = json.loads(self.state_path.read_text())
-        self.assertEqual(state["version"], 6)
+        self.assertEqual(state["version"], 7)
         self.assertFalse((self.home / ".codex/agents/solver.toml").exists())
         self.assertFalse((self.home / ".codex/agents/semble-search.toml").exists())
         self.assert_current_config()
@@ -210,28 +215,28 @@ keep = "unrelated"
         ui_role = self.home / sync.UI_ROLE_DESTINATION
         ui_role.write_text("unmanaged local file must be preserved\n")
         plan = sync.run_plan(self.repo, self.home)
-        self.assertEqual(plan["migration"], "v3-to-v6")
+        self.assertEqual(plan["migration"], "v3-to-v7")
         self.assertEqual(plan["new_files"], [])
-        self.assertEqual(plan["removed_files"], [])
+        self.assertEqual(plan["removed_files"], [str(sync.RETIRED_REFERENCE)])
         self.assertEqual(sync.run_apply(self.repo, self.home, None)["status"], "applied")
         self.assertEqual(ui_role.read_text(), "unmanaged local file must be preserved\n")
-        self.assertEqual(sync.run_status(self.repo, self.home)["receipt_version"], 6)
+        self.assertEqual(sync.run_status(self.repo, self.home)["receipt_version"], 7)
         self.assertEqual(sync.run_plan(self.repo, self.home)["changes"], [])
 
-    def test_v4_and_v5_retire_only_owned_ui_role(self):
+    def test_v4_and_v5_retire_owned_ui_role_and_reference(self):
         for version in (4, 5):
             with self.subTest(version=version):
                 _, before, receipt_before = self.install_receipt(version)
                 ui_role = self.home / sync.UI_ROLE_DESTINATION
                 plan = sync.run_plan(self.repo, self.home)
-                self.assertEqual(plan["migration"], f"v{version}-to-v6")
+                self.assertEqual(plan["migration"], f"v{version}-to-v7")
                 self.assertEqual(plan["new_files"], [])
-                self.assertEqual(plan["removed_files"], [str(sync.UI_ROLE_DESTINATION)])
+                self.assertEqual(plan["removed_files"], [str(sync.RETIRED_REFERENCE), str(sync.UI_ROLE_DESTINATION)])
                 result = sync.run_apply(self.repo, self.home, None)
                 self.assertFalse(ui_role.exists())
                 state = json.loads(self.state_path.read_text())
-                self.assertEqual(state["version"], 6)
-                self.assertEqual(len(state["installed_hashes"]), 9)
+                self.assertEqual(state["version"], 7)
+                self.assertEqual(len(state["installed_hashes"]), 8)
                 backup = Path(result["backup"])
                 manifest = json.loads((backup / "manifest.json").read_text())
                 saved_role = manifest["files"][str(sync.UI_ROLE_DESTINATION)]["backup"]
@@ -239,6 +244,46 @@ keep = "unrelated"
                 self.assertEqual((backup / manifest["state"]).read_bytes(), receipt_before)
                 self.assertEqual(sync.run_apply(self.repo, self.home, None)["status"], "already-applied")
                 self.assertEqual(sync.run_plan(self.repo, self.home)["changes"], [])
+
+    def test_v6_retires_and_backs_up_only_its_owned_reference(self):
+        _, before, receipt_before = self.install_receipt(6)
+        reference = self.home / sync.RETIRED_REFERENCE
+        plan = sync.run_plan(self.repo, self.home)
+        self.assertEqual(plan["migration"], "v6-to-v7")
+        self.assertEqual(plan["removed_files"], [str(sync.RETIRED_REFERENCE)])
+        backup = Path(sync.run_apply(self.repo, self.home, None)["backup"])
+        manifest = json.loads((backup / "manifest.json").read_text())
+        self.assertFalse(reference.exists())
+        saved = manifest["files"][str(sync.RETIRED_REFERENCE)]["backup"]
+        self.assertEqual((backup / saved).read_bytes(), before[reference])
+        self.assertEqual((backup / manifest["state"]).read_bytes(), receipt_before)
+        state = json.loads(self.state_path.read_text())
+        self.assertNotIn(str(sync.RETIRED_REFERENCE), state["installed_hashes"])
+        self.assert_current_config()
+        reference.write_text("new, locally owned notes")
+        self.assertEqual(sync.run_apply(self.repo, self.home, None)["status"], "already-applied")
+        self.assertEqual(reference.read_text(), "new, locally owned notes")
+
+    def test_v6_refuses_changed_missing_or_symlinked_reference(self):
+        _, before, receipt_before = self.install_receipt(6)
+        reference = self.home / sync.RETIRED_REFERENCE
+        outside = Path(self.tmp.name) / "outside"
+        outside.write_bytes(before[reference])
+        for change, error in (("changed", "retired managed file changed"),
+                              ("missing", "missing file"), ("symlink", "symlink")):
+            with self.subTest(change=change):
+                reference.unlink(missing_ok=True)
+                if change == "changed":
+                    reference.write_text("local edits")
+                if change == "symlink":
+                    reference.symlink_to(outside)
+                with self.assertRaisesRegex(sync.SyncError, error):
+                    sync.run_plan(self.repo, self.home)
+                with self.assertRaisesRegex(sync.SyncError, error):
+                    sync.run_apply(self.repo, self.home, None)
+                self.assertEqual(self.state_path.read_bytes(), receipt_before)
+        self.assertEqual(outside.read_bytes(), before[reference])
+        self.assertTrue(reference.is_symlink())
 
     def test_v5_drift_in_old_ui_role_refuses_removal(self):
         self.install_receipt(5)
@@ -408,10 +453,10 @@ class SourceValidationTests(unittest.TestCase):
     def test_final_assignments_and_config(self):
         source = sync.validate_source_tree(self.repo)
         expected = {
-            "explorer": ("gpt-6-luna", "medium"),
-            "worker": ("gpt-6-luna", "high"),
-            "tester": ("gpt-6-luna", "high"),
-            "researcher": ("gpt-6-luna", "medium"),
+            "explorer": ("gpt-6.2-astra", "low"),
+            "worker": ("gpt-6.2-astra", "medium"),
+            "tester": ("gpt-6.2-astra", "medium"),
+            "researcher": ("gpt-6.2-astra", "medium"),
         }
         for role, pair in expected.items():
             doc = sync.parse(source[Path(f"orchestrator/agents/{role}.toml")].decode())
@@ -427,20 +472,26 @@ class SourceValidationTests(unittest.TestCase):
         self.assertEqual(settings["agents"]["max_concurrent_threads_per_session"], 4)
         self.assertEqual(
             (settings["agents"]["default_subagent_model"], settings["agents"]["default_subagent_reasoning_effort"]),
-            ("gpt-6-luna", "high"),
+            ("gpt-6.2-astra", "medium"),
         )
-        self.assertEqual(len(source), 9)
+        self.assertEqual(len(source), 8)
+        self.assertNotIn(sync.RETIRED_REFERENCE, sync.DESTINATIONS.values())
+        for path, data in source.items():
+            with self.subTest(path=path):
+                self.assertNotRegex(data.decode().lower(), rf"\b{sync.RETIRED_REFERENCE.stem}\b")
         self.assertFalse((self.repo / "orchestrator/agents/solver.toml").exists())
         self.assertFalse((self.repo / "orchestrator/agents/semble-search.toml").exists())
 
     def test_delegation_guidance_matches_configured_roles(self):
-        skill = (self.repo / sync.SKILL_PATH).read_text()
+        skill = " ".join((self.repo / sync.SKILL_PATH).read_text().split())
         self.assertIn("root: active session; maintained default `gpt-6.2-sol` at `high`", skill)
         self.assertIn("reviewer: the active root model", skill)
-        self.assertIn("explicitly pass the active root’s exact model ID", skill)
-        self.assertIn("verify the resolved", skill)
-        self.assertIn("worker and tester: `gpt-6-luna` at `high` reasoning", skill)
-        self.assertIn("Delegate bounded independent work when it improves", skill)
+        self.assertIn("Explicitly pass the active root's exact model ID", skill)
+        self.assertIn("Verify the resolved reviewer model", skill)
+        self.assertIn("Use `xhigh` for substantial independent reviews when that exact model supports it", skill)
+        self.assertIn("explorer: `gpt-6.2-astra` at `low` reasoning", skill)
+        self.assertIn("researcher, worker and tester: `gpt-6.2-astra` at `medium` reasoning", skill)
+        self.assertIn("Reassess delegation after a worker returns", skill)
 
     def test_reviewer_rejects_either_static_pin(self):
         path = self.repo / "orchestrator/agents/reviewer.toml"
@@ -460,10 +511,17 @@ class SourceValidationTests(unittest.TestCase):
         self.assertIn("Do not route visual work", skill)
         self.assertNotIn("ui_specialist", skill)
 
+    def test_documented_astra_efforts(self):
+        for effort in ("low", "medium", "high", "xhigh", "max"):
+            with self.subTest(effort=effort):
+                sync.validate_model_effort("gpt-6.2-astra", effort)
+
     def test_invalid_effort_and_unknown_model_refused(self):
         for pair in [
             ("gpt-6-astra", "none"),
             ("gpt-6-luna", "ultra"),
+            ("gpt-6.2-astra", "ultra"),
+            ("gpt-6.2-astra", "none"),
             ("made-up", "high"),
         ]:
             with self.subTest(pair=pair):
@@ -480,7 +538,7 @@ class SourceValidationTests(unittest.TestCase):
                 "name: astra-orchestrator",
                 "name: astra-orchestrator\nname: astra-orchestrator",
             ),
-            original.replace("description: Orchestrate", "description: [Orchestrate"),
+            original.replace("description: ", "description: [", 1),
         ]
         for change in changes:
             skill.write_text(change)
@@ -514,10 +572,10 @@ class SourceValidationTests(unittest.TestCase):
 
         # Structural model support alone is insufficient: exact local effort must match.
         for model in payload["models"]:
-            if model["slug"] == "gpt-6-luna":
-                model["supported_reasoning_levels"] = [{"effort": "high"}]
+            if model["slug"] == "gpt-6.2-astra":
+                model["supported_reasoning_levels"] = [{"effort": "medium"}]
         path.write_text(json.dumps(payload))
-        with self.assertRaisesRegex(sync.SyncError, "explorer: gpt-6-luna/medium"):
+        with self.assertRaisesRegex(sync.SyncError, "explorer: gpt-6.2-astra/low"):
             sync.run_compatibility(self.repo, path)
 
         payload["models"] = [m for m in payload["models"] if m["slug"] != "gpt-6.2-sol"]

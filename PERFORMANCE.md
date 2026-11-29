@@ -1,77 +1,50 @@
 # Performance and measurement
 
-Maintained source: `personal`. Routing baseline updated **November 19, 2026**. This is an on-demand performance reference, not context every coding turn
-needs.
+Maintained source: `personal`. Routing and rate evidence checked **2026-11-28**.
+This is an on-demand measurement reference.
 
-## Selected baseline
+## Current policy
 
-The v6 routing policy is:
+[PERSONAL.md](PERSONAL.md#current-defaults-and-routing) is the canonical routing
+table; the [skill](orchestrator/skills/astra-orchestrator/SKILL.md) owns execution.
+The saved root remains Sol High. Astra Low/Medium specialists handle bounded work,
+and substantial independent review explicitly uses the active root model with a
+supported xhigh effort. Preserve explicit root choices and the four-worker ceiling.
 
-| Role | Model / effort |
-| --- | --- |
-| root | active session; default GPT-6.2 Sol High |
-| explorer | GPT-6 Luna Medium |
-| researcher | GPT-6 Luna Medium |
-| worker | GPT-6 Luna High |
-| tester | GPT-6 Luna High |
-| reviewer | Active root model, passed explicitly; supported review effort |
-| generic fallback | GPT-6 Luna High |
+Keep small or tightly coupled tasks direct. Reassess delegation when a result,
+resolved dependency, failure or review finding exposes useful independent work.
+Reuse relevant workers, give files and routine checks one owner, and keep the root
+progressing on separate work. The root owns integration, visual judgment and final
+acceptance.
 
-Semble is a direct MCP/CLI tool, not a subagent. Spawned concurrency is capped at
-four. Experimental context management is enabled. The root handles visual and browser work directly. No solver,
-Semble-search agent, forced Fast mode, or dynamic model router is added.
-The default root uses High. The reviewer role does not pin an effort.
+Role pins override conflicting spawn requests. Changing a named worker's requested
+model or effort alone does not change its effective pin. Use an unpinned route
+when a different supported pair is justified. Compare accepted outcomes and repair
+work before changing a default; model price alone does not determine total task cost.
 
-The active primary-session model remains the root. Selecting GPT-6 Luna in the
-picker is therefore a supported fast/cheap root session; the independent reviewer
-must resolve to the same active model, even in a Luna-root session.
+## Evidence and context
 
-Use the worker when the solution direction is sufficiently clear. Keep architecture,
-ambiguous cross-component reasoning, and integration with the root. The hard
-delegation gate sends substantive repository discovery and other bounded specialist
-work out of the root as soon as a trigger applies. Tester and reviewer remain
-selective evidence gates rather than mandatory steps for every trivial edit.
+Review a stable change. Share commands, results, environment and source state;
+reuse applicable evidence and rerun checks when relevant inputs change. Keep bulky
+logs with workers and concise material findings with the root.
 
-## Evidence basis
+The managed experimental context flag remains for receipt compatibility. Official
+docs currently mark it unavailable. Do not attribute cache, compaction or routing
+improvements to it. Observe runtime behavior instead.
 
-Primary references:
+Primary references checked 2026-11-28:
 
-- [GPT-6 Sol](https://developers.openai.com/api/docs/models/gpt-6-sol)
-- [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)
-- [GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol)
-- [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)
-- [GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra)
-- [Reasoning guidance](https://developers.openai.com/api/docs/guides/reasoning)
-- [Codex pricing](https://learn.chatgpt.com/docs/pricing)
+- [Prompting GPT-6.2 in Codex](https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra)
+- [Using GPT-6.2](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra)
+- [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+- [Configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
+- [Codex pricing](https://learn.chatgpt.com/docs/pricing#token-rates)
 - [Codex changelog](https://learn.chatgpt.com/docs/changelog)
-- [GPT-6 skill guidance](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)
-- [Artificial Analysis GPT-6 Sol release](https://artificialanalysis.ai/models/releases/gpt-6-sol)
-- [Artificial Analysis GPT-6 Luna release](https://artificialanalysis.ai/models/releases/gpt-6-luna)
-
-At this decision date, public Artificial Analysis capability/cost results were useful
-for effort selection, but complete GPT-6 latency measurements were not available.
-Do not turn benchmark intelligence scores into percentages or invent task-speed
-ratios. Measure end-to-end speed on real Codex work.
-
-## Coordination and context
-
-Review a ready stable change rather than polling a writer. Assign routine checks one
-owner and share command, result, environment, and actual working-tree state. Reuse
-still-valid test evidence; rerun after relevant source, test, dependency,
-configuration, command, or environment changes.
-
-Keep root context focused on decisions, material evidence, diffs, and unresolved
-risks. Use Semble directly where semantic discovery helps. Load the detailed Semble
-reference only for version/index/coverage or maintenance questions.
-
-Experimental context management is enabled in the managed config. Treat its effects,
-prompt-cache behavior, and mid-session effort/model switching as runtime behavior to
-observe rather than assumptions to encode into the routing policy.
 
 ## Read-only usage reports
 
 `scripts/token_usage.py` groups recorded Codex rollout events by root session and
-reports per-thread/model usage, input sizes, tiers, cache use, and a Standard-rate
+reports per-thread/model tokens, input sizes, tiers, cache use and a Standard-rate
 credit equivalent.
 
 ```sh
@@ -80,17 +53,20 @@ mise run orchestrator:usage --root ROOT_ID --include-guardian
 mise run orchestrator:usage --root ROOT_ID --since START_ISO8601 --until END_ISO8601 --format json
 ```
 
-Whole response records are counted by timestamp; the reporter does not infer queue
-time, tool waits, compute time, or task boundaries. Auto-review/guardian threads are
-separated by default. Requested service tier is not proof of the served tier.
+Whole response records are counted by timestamp. The reporter does not infer queue
+time, tool waits, compute time or task boundaries. Auto-review/guardian threads
+are separated by default. A requested service tier does not prove the served tier.
+Model and effort entries describe recorded thread context, not an independent
+attestation of provider execution.
 
-### Standard-rate comparison, not billing
+### Standard-rate comparison
 
-Rates checked **2026-10-26**, credits per one million uncached input / cached input /
-output tokens:
+Published Standard credit rates checked **2026-11-28**, per one million tokens:
 
-| Model | Uncached | Cached | Output |
+| Model | Uncached input | Cached input | Output |
 | --- | ---: | ---: | ---: |
+| GPT-6.2 Astra | 200 | 10 | 1000 |
+| GPT-6.2 Sol | 50 | 2.5 | 250 |
 | GPT-6 Astra | 250 | 25 | 1250 |
 | GPT-6 Sol | 50 | 5 | 250 |
 | GPT-6.1 Sol | 50 | 2.5 | 250 |
@@ -100,42 +76,38 @@ output tokens:
 | GPT-5.6 Terra | 50 | 5 | 300 |
 | GPT-5.6 Luna | 5 | 0.5 | 30 |
 
-Legacy rates stay in the script so historical session logs remain comparable.
+Source: [official token rates](https://learn.chatgpt.com/docs/pricing#token-rates).
+Historical model rows remain available for comparisons with older logs.
 
-The formula is:
+```text
+((input - cached) * uncached_rate + cached * cached_rate + output * output_rate) / 1e6
+```
 
-`((input - cached) * uncached_rate + cached * cached_rate + output * output_rate) / 1e6`
+Output already includes reasoning; do not count it again. This is a dated
+**Standard-rate credit equivalent**, not an actual bill or subscription allowance.
+It excludes speed multipliers, promotions, tools and other adjustments. Unknown
+models or incomplete counters stay unpriced, and the complete estimate remains
+unavailable. Known subtotals are not the full task cost.
 
-Output already includes reasoning. The result is a **Standard-rate credit equivalent**
-for comparison, not a bill or actual allowance charge. Fast multipliers, promotions,
-tools, and other adjustments are not applied.
+## Evaluate delegation on real work
 
-## Benchmark the v3 setup
+Use a few representative tasks rather than a large benchmark harness:
 
-Use a handful of representative real tasks instead of building a large benchmark
-harness. For each task record:
+1. A localized edit, where direct execution may be sufficient.
+2. A feature with independent discovery and implementation, where later findings
+   should create appropriate follow-up assignments.
+3. A reproduced failure followed by repair and consequential independent review.
+4. A UI change when visual work is in scope, with root-owned rendered verification.
 
-- accepted outcome and missed requirements;
-- wall-clock completion time;
-- repair turns and reviewer findings;
-- root and subagent model/effort;
-- uncached input, cached input, and output;
-- cache hit rate;
-- requested/recorded service tier when present.
+For each, record accepted outcome, missed requirements, elapsed time, repair turns,
+material review findings, root/worker model and effort, raw token counts, and
+requested/recorded service tier when present. Compare like tasks and environments.
+Repeat enough work to avoid treating one stochastic result as a conclusion.
 
-Useful comparisons are:
+Check direct skill invocation and ordinary request discovery separately in fresh
+sessions. Current configuration or phrase-matching tests do not prove effective
+runtime routing or sustained delegation. Published capability scores do not
+establish a workflow's speed or percentage savings.
 
-1. default GPT-6.2 Sol High root with the normal specialists;
-2. Luna Medium or High as the primary session root via the picker;
-3. root-only execution when the task is cohesive enough that delegation adds overhead.
-
-Repeat enough runs to avoid treating one stochastic result as a conclusion.
-
-## Historical sample
-
-The older sample run in repository history used Astra Low plus GPT-5.6 Luna and is
-valuable only as a scale reference for orchestration overhead. It is **not** evidence
-for GPT-6 v3 speed or usage. Use fresh v3 runs before changing efforts again.
-
-Logs, private reports, local model catalogs, receipts, backups, and machine paths stay
-local. Only synthetic fixtures belong in this public repository.
+Private logs, reports, catalogs, receipts, backups and machine paths stay local.
+Only synthetic fixtures belong in this public repository.

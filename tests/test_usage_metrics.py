@@ -41,6 +41,8 @@ class UsageMetricsTests(unittest.TestCase):
     def test_formula_prices_uncached_cached_output_once(self):
         sample = {"input_tokens": 1_000_000, "cached_input_tokens": 800_000,
                   "output_tokens": 10_000, "reasoning_output_tokens": 8_000}
+        self.assertEqual(usage.standard_equivalent("gpt-6.2-astra", sample), 58)
+        self.assertEqual(usage.standard_equivalent("gpt-6.2-sol", sample), 14.5)
         self.assertEqual(usage.standard_equivalent("gpt-6-astra", sample), 82.5)
         self.assertEqual(usage.standard_equivalent("gpt-6-sol", sample), 16.5)
         self.assertEqual(usage.standard_equivalent("gpt-6.1-sol", sample), 14.5)
@@ -115,7 +117,7 @@ class UsageMetricsTests(unittest.TestCase):
         self.assertIsNotNone(summary["counted"]["complete_standard_equivalent"])
         self.assertIsNone(summary["all_recorded"]["complete_standard_equivalent"])
         self.assertEqual(summary["excluded_auto_review"]["unpriced_responses"], 1)
-        self.assertIn("2026-10-26", m["rate_card"]["checked"])
+        self.assertEqual(m["rate_card"]["checked"], "2026-11-28")
 
     def test_markdown_and_json_explain_standard_not_actual_rate(self):
         t = self.thread(events=[self.context(tier="fast"), self.response()])

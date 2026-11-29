@@ -1,14 +1,14 @@
 # Routine coding
 
-For a session dominated by scoped implementation, choose **GPT-6 Luna** in the Codex
-model picker instead of rewriting the shared config. Start at Medium for coordinated
-routine work; use High when the primary Luna thread needs more implementation judgment.
+Handle a known, single-file edit directly when the root can implement and verify
+it in one pass. If a separate component or check has a clear owner, assign that
+work while continuing the primary change. For example, a tester can investigate
+an existing failing regression while the root updates a separate caller.
 
-The active picker model becomes the root for that session. Named specialists keep
-their pins: explorer/researcher Luna Medium, worker/tester Luna High, reviewer
-GPT-6.1 Sol Medium. This makes a Luna-root session cheap and fast without losing
-the option of an independent Sol review.
+Give each assignment a concrete result to return, such as a changed path and the
+command that verifies it. Reuse that evidence during integration when the inputs
+are still current. A change to a shared contract can justify a fresh check or an
+independent review even when the original edit looked small.
 
-Trivial, known-surface work stays direct. Once a hard delegation trigger applies,
-spawn the appropriate specialist rather than spending root context deciding whether
-the agent hop is worthwhile.
+Keep the active root model and effort for the session. The saved default and
+specialist settings are listed in [personal routing defaults](../PERSONAL.md).

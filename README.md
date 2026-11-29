@@ -22,13 +22,15 @@ The default root is GPT-6.2 Sol at high reasoning. A model or effort selected in
 Codex picker/CLI remains the active root for that session, so a Luna-only session is
 supported without rewriting the shared configuration. Explorer/researcher use GPT-6
 Luna Medium; worker/tester and generic fallback use GPT-6 Luna High. The
-independent no-edit reviewer uses GPT-6.2 Sol High. The root directly handles
-visual design, frontend work that needs visual judgment, and browser verification.
+independent no-edit reviewer uses the active root model, selected explicitly
+at spawn. The root directly handles visual design, frontend work that needs
+visual judgment, and browser verification.
 Spawned concurrency is capped at four. Actual tool permissions and sandboxing
 are inherited from the parent Codex session.
 
 The routing skill and role instructions follow the original upstream templates,
-with personal model and effort selections retained. The root owns architecture,
+with personal role settings retained. Review intentionally has no fixed model or
+effort. The root owns architecture,
 integration, and final verification; bounded work and useful independent checks
 are delegated to specialists.
 

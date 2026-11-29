@@ -73,7 +73,7 @@ keep = "unrelated"
             target = self.home / dest
             target.parent.mkdir(parents=True, exist_ok=True)
             data = self._legacy_bytes(source)
-            if version in (3, 4, 5) and source == sync.SOURCE_CONFIG:
+            if version in (3, 4, 5, 6) and source == sync.SOURCE_CONFIG:
                 # v3/v4 receipts track context; v5 can retain the same
                 # installed value without owning it.
                 data = sync.merged_config_bytes(
@@ -122,6 +122,24 @@ keep = "unrelated"
         self.assertEqual(config["default_permissions"], "workspace-tools")
         self.assertEqual(config["permissions"]["workspace-tools"]["description"], "local permission profile")
         self.assertEqual(config["local"]["keep"], "unrelated")
+
+    def test_guarded_apply_replaces_an_owned_pinned_reviewer(self):
+        state, _, _ = self.install_receipt(6)
+        source = Path("orchestrator/agents/reviewer.toml")
+        dest = sync.DESTINATIONS[source]
+        installed = self.home / dest
+        old = installed.read_bytes() + b'\nmodel = "gpt-6.2-sol"\nmodel_reasoning_effort = "high"\n'
+        installed.write_bytes(old)
+        digest = sync.sha256_bytes(old)
+        state["source_hashes"][str(source)] = digest
+        state["installed_hashes"][str(dest)] = digest
+        self.state_path.write_text(json.dumps(state))
+
+        sync.run_apply(self.repo, self.home, None)
+        self.assertEqual(installed.read_bytes(), (self.repo / source).read_bytes())
+        role = sync.parse(installed.read_text())
+        self.assertNotIn("model", role)
+        self.assertNotIn("model_reasoning_effort", role)
 
     def test_v1_migration_plan_apply_and_noop(self):
         _, _, receipt_before = self.install_receipt(1)
@@ -394,11 +412,14 @@ class SourceValidationTests(unittest.TestCase):
             "worker": ("gpt-6-luna", "high"),
             "tester": ("gpt-6-luna", "high"),
             "researcher": ("gpt-6-luna", "medium"),
-            "reviewer": ("gpt-6.2-sol", "high"),
         }
         for role, pair in expected.items():
             doc = sync.parse(source[Path(f"orchestrator/agents/{role}.toml")].decode())
             self.assertEqual((doc["model"], doc["model_reasoning_effort"]), pair)
+
+        reviewer = sync.parse(source[Path("orchestrator/agents/reviewer.toml")].decode())
+        self.assertNotIn("model", reviewer)
+        self.assertNotIn("model_reasoning_effort", reviewer)
 
         settings = sync.source_settings(source)
         self.assertEqual((settings["model"], settings["model_reasoning_effort"]), ("gpt-6.2-sol", "high"))
@@ -415,9 +436,20 @@ class SourceValidationTests(unittest.TestCase):
     def test_delegation_guidance_matches_configured_roles(self):
         skill = (self.repo / sync.SKILL_PATH).read_text()
         self.assertIn("root: active session; maintained default `gpt-6.2-sol` at `high`", skill)
-        self.assertIn("reviewer: `gpt-6.2-sol` at `high` reasoning", skill)
+        self.assertIn("reviewer: the active root model", skill)
+        self.assertIn("explicitly pass the active root’s exact model ID", skill)
+        self.assertIn("verify the resolved", skill)
         self.assertIn("worker and tester: `gpt-6-luna` at `high` reasoning", skill)
         self.assertIn("Delegate bounded independent work when it improves", skill)
+
+    def test_reviewer_rejects_either_static_pin(self):
+        path = self.repo / "orchestrator/agents/reviewer.toml"
+        role = path.read_bytes()
+        for pin in (b'model = "gpt-6.2-sol"', b'model_reasoning_effort = "high"'):
+            with self.subTest(pin=pin):
+                path.write_bytes(pin + b"\n" + role)
+                with self.assertRaisesRegex(sync.SyncError, "reviewer must leave model and effort unpinned"):
+                    sync.validate_source_tree(self.repo)
 
     def test_visual_work_stays_with_root_and_no_ui_role_is_installed(self):
         source = sync.validate_source_tree(self.repo)
@@ -478,7 +510,7 @@ class SourceValidationTests(unittest.TestCase):
         path.write_text(json.dumps(payload))
         report = sync.run_compatibility(self.repo, path)
         self.assertEqual(report["status"], "catalog-compatible")
-        self.assertEqual(report["checked_roles"], 7)
+        self.assertEqual(report["checked_roles"], 6)
 
         # Structural model support alone is insufficient: exact local effort must match.
         for model in payload["models"]:

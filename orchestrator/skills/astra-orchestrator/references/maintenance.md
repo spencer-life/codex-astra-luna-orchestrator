@@ -55,12 +55,14 @@ mise run orchestrator:compatibility -- --model-catalog /tmp/codex-model-catalog.
 ```
 
 against a fresh local catalog, then verify effective root and spawned-role selections
-in a new session. Role files pin specialist model/effort. The root is the active
+in a new session. Non-review role files pin specialist model/effort. The root is the active
 primary-session model: an explicit picker or CLI choice is respected.
 
-Verify GPT-6.2 Sol High for the root and reviewer against the current local
-Codex catalog. The root handles actual visual QA; an independent code review is
-not a replacement. Audio and realtime options remain machine-local.
+Verify GPT-6.2 Sol High as the maintained default root and check the pinned Luna
+roles against the local catalog. The reviewer is intentionally unpinned and
+receives the active root model at spawn. Verify the resolved reviewer in-session;
+static catalog validation does not verify dynamic routing. The root handles actual
+visual QA; an independent code review is not a replacement. Audio and realtime options remain machine-local.
 
 Experimental context management is deliberately enabled in the managed config.
 `max_depth` is deliberately absent; current Codex marks it V1-only and ignored by V2.

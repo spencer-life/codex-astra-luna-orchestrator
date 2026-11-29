@@ -14,17 +14,17 @@ The v6 routing policy is:
 | researcher | GPT-6 Luna Medium |
 | worker | GPT-6 Luna High |
 | tester | GPT-6 Luna High |
-| reviewer | GPT-6.2 Sol High |
+| reviewer | Active root model, passed explicitly; supported review effort |
 | generic fallback | GPT-6 Luna High |
 
 Semble is a direct MCP/CLI tool, not a subagent. Spawned concurrency is capped at
 four. Experimental context management is enabled. The root handles visual and browser work directly. No solver,
 Semble-search agent, forced Fast mode, or dynamic model router is added.
-Max reasoning is not part of the root or reviewer defaults.
+The default root uses High. The reviewer role does not pin an effort.
 
 The active primary-session model remains the root. Selecting GPT-6 Luna in the
 picker is therefore a supported fast/cheap root session; the independent reviewer
-uses GPT-6.2 Sol High when used.
+must resolve to the same active model, even in a Luna-root session.
 
 Use the worker when the solution direction is sufficiently clear. Keep architecture,
 ambiguous cross-component reasoning, and integration with the root. The hard

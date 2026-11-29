@@ -7,7 +7,7 @@ This is an on-demand measurement reference.
 
 [PERSONAL.md](PERSONAL.md#current-defaults-and-routing) is the canonical routing
 table; the [skill](orchestrator/skills/astra-orchestrator/SKILL.md) owns execution.
-The saved root remains Sol High. Astra Low/Medium specialists handle bounded work,
+The saved root remains Sol High. Luna Medium/High specialists handle bounded work,
 and substantial independent review explicitly uses the active root model with a
 supported xhigh effort. Preserve explicit root choices and the four-worker ceiling.
 
@@ -17,10 +17,42 @@ Reuse relevant workers, give files and routine checks one owner, and keep the ro
 progressing on separate work. The root owns integration, visual judgment and final
 acceptance.
 
+Luna delegates are selected for speed and lower cost while the root retains hard
+reasoning and final judgment. Do not silently promote execution workers to costlier
+models.
+
 Role pins override conflicting spawn requests. Changing a named worker's requested
 model or effort alone does not change its effective pin. Use an unpinned route
-when a different supported pair is justified. Compare accepted outcomes and repair
-work before changing a default; model price alone does not determine total task cost.
+for another Luna effort or a user-requested model change. Compare accepted outcomes
+and repair work before changing a default; model price alone does not determine
+total task cost.
+
+## Luna and Sol selection evidence
+
+The [current model guide](https://learn.chatgpt.com/docs/model-selection) recommends
+Luna for bounded, repeatable work and Sol 6.2 Medium for bugs and features in
+existing codebases. For this setup, keep scans, factual lookups, prescribed edits,
+test execution and concise reporting on Luna. Sol is a candidate for independently
+owned, substantial implementation, ambiguous debugging or test design when the
+root has different work to do. This is a task-dependent recommendation, not an
+automatic model override or a measured speedup for this workflow.
+
+Evidence checked **2026-11-28**:
+
+- [GPT-6.2 announcement](https://openai.com/index/introducing-gpt-6-2-astra-sol/):
+  Sol is within 0.5 points of Astra on FrontierCode 2.0, both at max effort.
+  This comparison does not include Luna or establish Medium-effort results.
+- [GPT-6 announcement](https://openai.com/index/introducing-gpt-6-sol-and-luna/):
+  DeepSWE v1.1 reports 68.8% for GPT-6 Sol and 66.6% for GPT-6 Luna, both at max.
+  The older Sol result does not establish the gap for Sol 6.2.
+- The current Standard credit rates below make Sol 6.2 uncached input and output
+  20 times Luna's rates, and cached input 10 times Luna's rate. Raw token count,
+  charged credits and included subscription allowance are distinct measures.
+
+These sources do not provide a current matched Sol 6.2 versus Luna coding or
+end-to-end latency result. Evaluate accepted work, elapsed time and combined root
+and worker usage before changing the configured defaults. A stronger delegate may
+avoid failed attempts, but total savings depend on the task and repair work avoided.
 
 ## Evidence and context
 

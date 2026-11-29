@@ -10,16 +10,21 @@ The user's explicit instructions take precedence over this skill.
 ## Topology and model selection
 
 - root: active session; maintained default `gpt-6.2-sol` at `high` reasoning
-- explorer: `gpt-6.2-astra` at `low` reasoning
-- researcher, worker and tester: `gpt-6.2-astra` at `medium` reasoning
+- explorer and researcher: `gpt-6-luna` at `medium` reasoning
+- worker and tester: `gpt-6-luna` at `high` reasoning
 - reviewer: the active root model, in an independent no-edit review context
 
-Preserve an explicitly selected root model and effort. The non-review role files
-pin both settings; generic subagents default to Astra Medium. Role pins take
-precedence over spawn settings. When a task needs a different supported pair,
-use an available unpinned agent with an explicit model, effort and task brief;
-do not request a conflicting override through a pinned role. Raise effort for
-deeper investigation and lower it for a straightforward scan.
+Preserve an explicitly selected root model and effort. Use Luna for non-review
+delegation to prioritize speed and economical execution; keep difficult reasoning
+and final judgment with the root. Preserve the worker models unless the user
+explicitly requests a change. If Luna is unavailable, report the limitation and
+handle feasible work at the root; do not silently substitute a costlier model.
+
+The non-review role files pin both settings; generic subagents default to Luna
+High. Role pins take precedence over spawn settings. When a task needs another
+supported Luna effort, use an available unpinned agent with an explicit model,
+effort and task brief; do not request a conflicting override through a pinned
+role. Raise effort for deeper investigation and lower it for a straightforward scan.
 
 ## Delegation throughout the task
 

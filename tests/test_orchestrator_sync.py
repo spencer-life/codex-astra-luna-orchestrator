@@ -58,8 +58,8 @@ experimental_mode = true
 [agents]
 enabled = true
 max_concurrent_threads_per_session = 4
-default_subagent_model = "gpt-6.2-astra"
-default_subagent_reasoning_effort = "medium"
+default_subagent_model = "gpt-6-luna"
+default_subagent_reasoning_effort = "high"
 interrupt_message = true
 
 [permissions.workspace-tools]

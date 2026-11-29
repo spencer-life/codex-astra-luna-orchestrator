@@ -308,7 +308,7 @@ keep = "unrelated"
             ("default_subagent_reasoning_effort", "high", sync.run_status),
         ):
             with self.subTest(reintroduced_key=key):
-                config = sync.read_installed_config(config_path)
+                config = sync.parse_config_bytes(correct_config, config_path)
                 config["agents"][key] = value
                 changed_bytes = sync.dumps(config).encode()
                 config_path.write_bytes(changed_bytes)

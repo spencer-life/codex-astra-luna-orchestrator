@@ -16,14 +16,14 @@ in Codex remains active for that primary session.
 | explorer | GPT-6 Luna Medium |
 | researcher | GPT-6 Luna Medium |
 | worker, tester | GPT-6 Luna High |
-| reviewer | Exact active-root model; explicitly selected supported xhigh for substantial reviews |
-| generic fallback | GPT-6 Luna High |
+| reviewer | Inherits the active root model; supported xhigh for substantial reviews |
+| generic fallback | Default: inherits the active parent's model and effort |
 
-The reviewer remains unpinned. Explicitly choose both model and effort, verify
-the resolved model, and disclose unavailable verification. A model-only request can
-inherit generic High; omitting both can select generic Luna. Other role pins override
-conflicting spawn requests; use an unpinned agent for another Luna effort or a
-user-requested model change.
+The root launches the unpinned reviewer directly. Generic model and effort settings
+are omitted, so new reviewers inherit the active root; override only effort for a
+substantial review. Verify the resolved model and disclose unavailable verification.
+Use the named Luna roles for execution; explicitly select Luna and effort when a
+generic worker is necessary. Role pins override conflicting spawn settings.
 
 Luna specialists keep delegated execution fast and lower cost while the root keeps
 hard reasoning and final judgment; do not silently promote execution workers to
@@ -54,10 +54,11 @@ run on a review branch; apply requires committed `personal` source.
 [PERSONAL.md](PERSONAL.md) owns recovery, model-catalog checks and migration.
 [PERFORMANCE.md](PERFORMANCE.md) owns measurement and dated rate evidence.
 
-The v7 source contains **eight files**: one config fragment, five roles, one skill
-and one maintenance reference. Guarded migration accepts v1–v6 receipts, backs up
-affected state and removes only unchanged receipt-owned retired files. Preserve
-custom files and local drift.
+The v8 source contains **eight files**: one config fragment, five roles, one skill
+and one maintenance reference. Guarded migration accepts v1–v7 receipts and removes
+the previously managed generic model and effort overrides. Their absence remains
+managed so local overrides cannot silently defeat inheritance. Backups and drift
+checks protect affected state, and retired files are removed only when owned.
 
 The experimental context-management flag remains solely for receipt compatibility.
 Current official docs mark the feature unavailable; no active benefit is assumed.

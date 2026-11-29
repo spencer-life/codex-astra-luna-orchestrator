@@ -87,9 +87,16 @@ keep = "here"
 
     def test_bootstrap_preserves_config_and_reapply_is_idempotent(self):
         config_before = (self.home / ".codex/config.toml").read_bytes()
+        self.assertEqual(
+            SYNC.run_plan(self.repo, self.home)["removed_settings"],
+            ["agents.default_subagent_model", "agents.default_subagent_reasoning_effort"],
+        )
         result = SYNC.run_apply(self.repo, self.home, str(self._baseline()))
         self.assertEqual(result["status"], "applied")
-        self.assertEqual((self.home / ".codex/config.toml").read_bytes(), config_before)
+        self.assertNotEqual((self.home / ".codex/config.toml").read_bytes(), config_before)
+        installed = SYNC.read_installed_config(self.home / ".codex/config.toml")
+        self.assertNotIn("default_subagent_model", installed["agents"])
+        self.assertNotIn("default_subagent_reasoning_effort", installed["agents"])
         config = SYNC.read_installed_config(self.home / ".codex/config.toml")
         self.assertEqual(config["default_permissions"], "workspace-tools")
         self.assertEqual(config["permissions"]["workspace-tools"]["description"], "local")
@@ -210,6 +217,22 @@ enabled = false
 '''
         document = SYNC.parse_config_bytes(config, Path("config.toml"))
         self.assertEqual(SYNC.get_managed_settings(document, version=2)["agents"]["max_depth"], 1)
+
+    def test_v8_owns_absence_of_generic_fallback_settings(self):
+        config = self.home / ".codex/config.toml"
+        source_settings = SYNC.source_settings(SYNC.validate_source_tree(self.repo))
+        merged_bytes = SYNC.merged_config_bytes(config, source_settings, config.read_bytes())
+        document = SYNC.parse_config_bytes(merged_bytes, config)
+        managed = SYNC.get_managed_settings(document, version=8)
+        self.assertIsNone(managed["agents"]["default_subagent_model"])
+        self.assertIsNone(managed["agents"]["default_subagent_reasoning_effort"])
+
+        merged = document
+        self.assertNotIn("default_subagent_model", merged["agents"])
+        self.assertNotIn("default_subagent_reasoning_effort", merged["agents"])
+
+        merged["agents"]["default_subagent_model"] = "gpt-6-luna"
+        self.assertNotEqual(SYNC.get_managed_settings(merged, version=8), managed)
 
     def test_edit_during_backup_is_preserved_and_apply_stops(self):
         SYNC.run_apply(self.repo, self.home, str(self._baseline()))
@@ -401,7 +424,6 @@ class UpstreamAndFreshCatalogTests(unittest.TestCase):
         contents = SYNC.validate_source_tree(self.repo)
         pairs = {(SYNC.source_settings(contents)["model"], SYNC.source_settings(contents)["model_reasoning_effort"])}
         settings = SYNC.source_settings(contents)
-        pairs.add((settings["agents"]["default_subagent_model"], settings["agents"]["default_subagent_reasoning_effort"]))
         for role in SYNC.ROLE_NAMES:
             if role == SYNC.DYNAMIC_REVIEW_ROLE:
                 continue

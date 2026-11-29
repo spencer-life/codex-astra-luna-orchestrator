@@ -13,8 +13,9 @@ If the next action depends on an outstanding result and there is no independent
 work ready, wait for that result. The four spawned-thread slots are a ceiling.
 
 Before delivery, integrate the results and inspect the relevant evidence. For a
-substantial review, request the active root model and Extra High (`xhigh`) effort
-explicitly. If that model does not support Extra High, choose a supported effort
-and disclose the choice. Verify the resolved pair. If you cannot obtain or verify
+substantial review, launch the unpinned reviewer directly from the root, inherit
+its active model, and request Extra High (`xhigh`) effort. If that model does not
+support Extra High, choose a supported effort and disclose the choice. Verify the
+resolved pair. If you cannot obtain or verify
 the active root model for the reviewer, report the gap in independent review. See
 [personal routing defaults](../PERSONAL.md).

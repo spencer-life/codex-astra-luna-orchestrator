@@ -24,24 +24,33 @@ Do not delete receipts or local files to defeat ownership guards. Restore affect
 files and their matching receipt from a single backup generation when recovery is
 needed. Keep private settings, receipts, catalogs and backups out of the repository.
 
-## v7 migration
+## v8 migration
 
 The current receipt owns eight files: config, five roles, skill and this reference.
-Migration accepts v1–v6 receipts and goes directly to the current layout.
+Migration accepts v1–v7 receipts and goes directly to the current layout.
 v1/v2 retire their obsolete roles and managed depth setting; v4/v5 retire their
 receipt-owned UI role; v2–v6 retire their obsolete reference. Never remove a file
 that its prior receipt did not own. A changed, missing or symlinked owned retired
 file blocks migration. Apply backs up affected state and rolls back on failure.
 A custom file recreated at a retired path after v7 remains unmanaged.
 
+v8 also removes the previously managed generic subagent model and effort settings.
+It records their absence as managed state; reintroducing either setting is drift.
+Do not write a literal `"default"` model ID. Plan shows the removed settings before
+apply, and rollback restores the original config and matching receipt on failure.
+
 ## Model and client compatibility
 
 The documented matrix was checked 2026-11-28 and includes both GPT-6.2 models.
 Structural validation does not prove availability in a particular account.
 The saved root remains GPT-6.2 Sol High; explorer and researcher use GPT-6 Luna
-Medium, while worker, tester and generic fallback use GPT-6 Luna High. Explicit
+Medium, while worker and tester use GPT-6 Luna High. Explicit
 primary session selections are preserved. Keep execution workers on Luna unless
 the user explicitly requests a model change; difficult reasoning stays at the root.
+
+Generic model and effort defaults are unset. Launch the unpinned reviewer directly
+from the root to inherit its active model and effort. Ordinary execution uses the
+named Luna roles; explicitly select Luna and effort for a generic execution worker.
 
 Capture the installed client's effective model catalog through
 `orchestrator:compatibility -- --refresh-catalog`, or supply a genuine catalog
@@ -52,9 +61,10 @@ Verify provenance/freshness where material, and never fabricate catalog data.
 
 Non-review role pins override conflicting spawn settings. Use an available
 unpinned route with explicit model and effort when a task needs another Luna effort.
-The reviewer is intentionally unpinned: pass the active root's exact model and an
-explicit supported effort, normally xhigh for substantial reviews. Static catalog
-validation does not prove dynamic routing. Verify the resolved reviewer model
+The reviewer is intentionally unpinned: omit the model and override only effort
+when needed, normally xhigh for substantial reviews. Static catalog validation
+checks the saved root and four Luna roles; it does not prove dynamic inheritance.
+Verify the resolved reviewer model
 before relying on review; disclose missing model verification or effort evidence.
 
 The root performs visual and browser verification. Code review alone cannot

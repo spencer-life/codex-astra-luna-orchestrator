@@ -73,12 +73,11 @@ keep = "unrelated"
             target = self.home / dest
             target.parent.mkdir(parents=True, exist_ok=True)
             data = self._legacy_bytes(source)
-            if version in (3, 4, 5, 6) and source == sync.SOURCE_CONFIG:
+            if version in (3, 4, 5, 6, 7) and source == sync.SOURCE_CONFIG:
                 # v5 could retain the context flag locally without owning it.
                 settings = sync.source_settings(sync.validate_source_tree(self.repo))
-                if version == 6:
-                    settings["agents"]["default_subagent_model"] = "gpt-6-luna"
-                    settings["agents"]["default_subagent_reasoning_effort"] = "high"
+                settings["agents"]["default_subagent_model"] = "gpt-6-luna"
+                settings["agents"]["default_subagent_reasoning_effort"] = "high"
                 data = sync.merged_config_bytes(
                     target, settings, self.legacy_config(), retire_max_depth=True
                 )
@@ -118,8 +117,8 @@ keep = "unrelated"
         self.assertEqual(settings["model_reasoning_effort"], "high")
         self.assertTrue(settings["features"]["context_management"]["experimental_mode"])
         self.assertEqual(settings["agents"]["max_concurrent_threads_per_session"], 4)
-        self.assertEqual(settings["agents"]["default_subagent_model"], "gpt-6-luna")
-        self.assertEqual(settings["agents"]["default_subagent_reasoning_effort"], "high")
+        self.assertIsNone(settings["agents"]["default_subagent_model"])
+        self.assertIsNone(settings["agents"]["default_subagent_reasoning_effort"])
         self.assertNotIn("max_depth", config["agents"])
         self.assertEqual(config["default_permissions"], "workspace-tools")
         self.assertEqual(config["permissions"]["workspace-tools"]["description"], "local permission profile")
@@ -149,7 +148,7 @@ keep = "unrelated"
         unowned.parent.mkdir(parents=True)
         unowned.write_bytes(b"local notes")
         plan = sync.run_plan(self.repo, self.home)
-        self.assertEqual(plan["migration"], "v1-to-v7")
+        self.assertEqual(plan["migration"], "v1-to-v8")
         self.assertEqual(
             plan["new_files"],
             [
@@ -163,12 +162,12 @@ keep = "unrelated"
                 ".codex/agents/semble-search.toml",
             ],
         )
-        self.assertEqual(plan["removed_settings"], ["agents.max_depth"])
+        self.assertEqual(plan["removed_settings"], ["agents.default_subagent_model", "agents.default_subagent_reasoning_effort", "agents.max_depth"])
         self.assertEqual(self.state_path.read_bytes(), receipt_before)
 
         result = sync.run_apply(self.repo, self.home, None)
         state = json.loads(self.state_path.read_text())
-        self.assertEqual(state["version"], 7)
+        self.assertEqual(state["version"], 8)
         self.assertEqual(len(state["installed_hashes"]), len(sync.DESTINATIONS))
         self.assertFalse((self.home / ".codex/agents/research_verifier.toml").exists())
         self.assertFalse((self.home / ".codex/agents/semble-search.toml").exists())
@@ -192,17 +191,17 @@ keep = "unrelated"
     def test_v2_migration_plan_apply_and_noop(self):
         self.install_receipt(2)
         plan = sync.run_plan(self.repo, self.home)
-        self.assertEqual(plan["migration"], "v2-to-v7")
+        self.assertEqual(plan["migration"], "v2-to-v8")
         self.assertEqual(plan["new_files"], [])
         self.assertEqual(
             plan["removed_files"],
             [str(sync.RETIRED_REFERENCE), ".codex/agents/semble-search.toml", ".codex/agents/solver.toml"],
         )
-        self.assertEqual(plan["removed_settings"], ["agents.max_depth"])
+        self.assertEqual(plan["removed_settings"], ["agents.default_subagent_model", "agents.default_subagent_reasoning_effort", "agents.max_depth"])
 
         result = sync.run_apply(self.repo, self.home, None)
         state = json.loads(self.state_path.read_text())
-        self.assertEqual(state["version"], 7)
+        self.assertEqual(state["version"], 8)
         self.assertFalse((self.home / ".codex/agents/solver.toml").exists())
         self.assertFalse((self.home / ".codex/agents/semble-search.toml").exists())
         self.assert_current_config()
@@ -215,12 +214,12 @@ keep = "unrelated"
         ui_role = self.home / sync.UI_ROLE_DESTINATION
         ui_role.write_text("unmanaged local file must be preserved\n")
         plan = sync.run_plan(self.repo, self.home)
-        self.assertEqual(plan["migration"], "v3-to-v7")
+        self.assertEqual(plan["migration"], "v3-to-v8")
         self.assertEqual(plan["new_files"], [])
         self.assertEqual(plan["removed_files"], [str(sync.RETIRED_REFERENCE)])
         self.assertEqual(sync.run_apply(self.repo, self.home, None)["status"], "applied")
         self.assertEqual(ui_role.read_text(), "unmanaged local file must be preserved\n")
-        self.assertEqual(sync.run_status(self.repo, self.home)["receipt_version"], 7)
+        self.assertEqual(sync.run_status(self.repo, self.home)["receipt_version"], 8)
         self.assertEqual(sync.run_plan(self.repo, self.home)["changes"], [])
 
     def test_v4_and_v5_retire_owned_ui_role_and_reference(self):
@@ -229,13 +228,13 @@ keep = "unrelated"
                 _, before, receipt_before = self.install_receipt(version)
                 ui_role = self.home / sync.UI_ROLE_DESTINATION
                 plan = sync.run_plan(self.repo, self.home)
-                self.assertEqual(plan["migration"], f"v{version}-to-v7")
+                self.assertEqual(plan["migration"], f"v{version}-to-v8")
                 self.assertEqual(plan["new_files"], [])
                 self.assertEqual(plan["removed_files"], [str(sync.RETIRED_REFERENCE), str(sync.UI_ROLE_DESTINATION)])
                 result = sync.run_apply(self.repo, self.home, None)
                 self.assertFalse(ui_role.exists())
                 state = json.loads(self.state_path.read_text())
-                self.assertEqual(state["version"], 7)
+                self.assertEqual(state["version"], 8)
                 self.assertEqual(len(state["installed_hashes"]), 8)
                 backup = Path(result["backup"])
                 manifest = json.loads((backup / "manifest.json").read_text())
@@ -249,7 +248,7 @@ keep = "unrelated"
         _, before, receipt_before = self.install_receipt(6)
         reference = self.home / sync.RETIRED_REFERENCE
         plan = sync.run_plan(self.repo, self.home)
-        self.assertEqual(plan["migration"], "v6-to-v7")
+        self.assertEqual(plan["migration"], "v6-to-v8")
         self.assertEqual(plan["removed_files"], [str(sync.RETIRED_REFERENCE)])
         backup = Path(sync.run_apply(self.repo, self.home, None)["backup"])
         manifest = json.loads((backup / "manifest.json").read_text())
@@ -263,6 +262,74 @@ keep = "unrelated"
         reference.write_text("new, locally owned notes")
         self.assertEqual(sync.run_apply(self.repo, self.home, None)["status"], "already-applied")
         self.assertEqual(reference.read_text(), "new, locally owned notes")
+
+    def test_v7_migration_removes_generic_fallback_settings(self):
+        _, _, receipt_before = self.install_receipt(7)
+        config_path = self.home / ".codex/config.toml"
+        legacy_config_before = config_path.read_bytes()
+        self.assertIn(b'default_subagent_model = "gpt-6-luna"', legacy_config_before)
+
+        # A changed v7-owned fallback blocks migration before any write.
+        for key, value in (
+            ("default_subagent_model", "gpt-6.2-sol"),
+            ("default_subagent_reasoning_effort", "medium"),
+        ):
+            with self.subTest(legacy_key=key):
+                changed = sync.read_installed_config(config_path)
+                changed["agents"][key] = value
+                changed_bytes = sync.dumps(changed).encode()
+                config_path.write_bytes(changed_bytes)
+                with self.assertRaisesRegex(sync.SyncError, "managed settings in installed config changed"):
+                    sync.run_plan(self.repo, self.home)
+                self.assertEqual(config_path.read_bytes(), changed_bytes)
+                self.assertEqual(self.state_path.read_bytes(), receipt_before)
+                config_path.write_bytes(legacy_config_before)
+
+        plan = sync.run_plan(self.repo, self.home)
+        self.assertEqual(plan["migration"], "v7-to-v8")
+        self.assertEqual(plan["removed_settings"], [
+            "agents.default_subagent_model",
+            "agents.default_subagent_reasoning_effort",
+        ])
+
+        result = sync.run_apply(self.repo, self.home, None)
+        state = json.loads(self.state_path.read_text())
+        self.assertEqual(state["version"], 8)
+        config = sync.read_installed_config(config_path)
+        self.assertNotIn("default_subagent_model", config["agents"])
+        self.assertNotIn("default_subagent_reasoning_effort", config["agents"])
+        manifest = json.loads((Path(result["backup"]) / "manifest.json").read_text())
+        self.assertEqual((Path(result["backup"]) / manifest["state"]).read_bytes(), receipt_before)
+
+        receipt_after = self.state_path.read_bytes()
+        correct_config = config_path.read_bytes()
+        for key, value, command in (
+            ("default_subagent_model", "gpt-6-luna", sync.run_plan),
+            ("default_subagent_reasoning_effort", "high", sync.run_status),
+        ):
+            with self.subTest(reintroduced_key=key):
+                config = sync.parse_config_bytes(correct_config, config_path)
+                config["agents"][key] = value
+                changed_bytes = sync.dumps(config).encode()
+                config_path.write_bytes(changed_bytes)
+                with self.assertRaisesRegex(sync.SyncError, "managed settings in installed config changed"):
+                    command(self.repo, self.home)
+                self.assertEqual(config_path.read_bytes(), changed_bytes)
+                self.assertEqual(self.state_path.read_bytes(), receipt_after)
+
+        config = sync.read_installed_config(config_path)
+        config["agents"]["default_subagent_model"] = "gpt-6-luna"
+        config["agents"]["default_subagent_reasoning_effort"] = "high"
+        config_path.write_bytes(sync.dumps(config).encode())
+        changed_bytes = config_path.read_bytes()
+        with self.assertRaisesRegex(sync.SyncError, "managed settings in installed config changed"):
+            sync.run_apply(self.repo, self.home, None)
+        self.assertEqual(config_path.read_bytes(), changed_bytes)
+        self.assertEqual(self.state_path.read_bytes(), receipt_after)
+
+        config_path.write_bytes(correct_config)
+
+        self.assertEqual(sync.run_apply(self.repo, self.home, None)["status"], "already-applied")
 
     def test_v6_refuses_changed_missing_or_symlinked_reference(self):
         _, before, receipt_before = self.install_receipt(6)
@@ -470,10 +537,8 @@ class SourceValidationTests(unittest.TestCase):
         self.assertEqual((settings["model"], settings["model_reasoning_effort"]), ("gpt-6.2-sol", "high"))
         self.assertTrue(settings["features"]["context_management"]["experimental_mode"])
         self.assertEqual(settings["agents"]["max_concurrent_threads_per_session"], 4)
-        self.assertEqual(
-            (settings["agents"]["default_subagent_model"], settings["agents"]["default_subagent_reasoning_effort"]),
-            ("gpt-6-luna", "high"),
-        )
+        self.assertIsNone(settings["agents"]["default_subagent_model"])
+        self.assertIsNone(settings["agents"]["default_subagent_reasoning_effort"])
         self.assertEqual(len(source), 8)
         self.assertNotIn(sync.RETIRED_REFERENCE, sync.DESTINATIONS.values())
         for path, data in source.items():
@@ -486,7 +551,8 @@ class SourceValidationTests(unittest.TestCase):
         skill = " ".join((self.repo / sync.SKILL_PATH).read_text().split())
         self.assertIn("root: active session; maintained default `gpt-6.2-sol` at `high`", skill)
         self.assertIn("reviewer: the active root model", skill)
-        self.assertIn("Explicitly pass the active root's exact model ID", skill)
+        self.assertIn("Leave the reviewer model unset to inherit the active root model", skill)
+        self.assertIn("generic fallback: inherit the active parent's model and effort", skill)
         self.assertIn("Verify the resolved reviewer model", skill)
         self.assertIn("Use `xhigh` for substantial independent reviews when that exact model supports it", skill)
         self.assertIn("explorer and researcher: `gpt-6-luna` at `medium` reasoning", skill)
@@ -568,7 +634,7 @@ class SourceValidationTests(unittest.TestCase):
         path.write_text(json.dumps(payload))
         report = sync.run_compatibility(self.repo, path)
         self.assertEqual(report["status"], "catalog-compatible")
-        self.assertEqual(report["checked_roles"], 6)
+        self.assertEqual(report["checked_roles"], 5)
 
         # Structural model support alone is insufficient: exact local effort must match.
         for model in payload["models"]:

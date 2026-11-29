@@ -20,28 +20,33 @@ source rather than installed copies.
 
 ## Current defaults and routing
 
-Routing updated **2026-11-28**. The saved default root remains **GPT-6.2 Sol High**.
+Routing checked **2026-11-28**. The saved default root remains **GPT-6.2 Sol High**.
 Preserve the user's active primary model and effort, including explicitly selected
 Astra, Sol or Luna sessions.
 
 | Role | Model / effort | Task |
 | --- | --- | --- |
-| explorer | GPT-6.2 Astra Low | Bounded code mapping; no edits |
-| researcher | GPT-6.2 Astra Medium | Version-specific facts; no edits |
-| worker | GPT-6.2 Astra Medium | Assigned non-visual implementation |
-| tester | GPT-6.2 Astra Medium | Focused verification; edits only to assigned tests |
+| explorer | GPT-6 Luna Medium | Bounded code mapping; no edits |
+| researcher | GPT-6 Luna Medium | Version-specific facts; no edits |
+| worker | GPT-6 Luna High | Assigned non-visual implementation |
+| tester | GPT-6 Luna High | Focused verification; edits only to assigned tests |
 | reviewer | Exact active-root model, explicit supported review effort | Independent no-edit review |
-| generic fallback | GPT-6.2 Astra Medium | Explicitly scoped work |
+| generic fallback | GPT-6 Luna High | Explicitly scoped work |
+
+Luna specialists keep delegated execution fast and lower cost while the root keeps
+hard reasoning, architecture, integration and final judgment. Do not silently
+promote execution workers to costlier models.
 
 For substantial independent reviews select `xhigh` when the active model supports
 it; otherwise explicitly choose a supported effort and disclose the difference.
 Both reviewer fields remain unpinned. A model-only request can inherit the generic
-Medium effort; omitting both can select the generic Astra model. Verify the
+High effort; omitting both can select the generic Luna model. Verify the
 resolved model before relying on review and disclose any effort uncertainty.
 
 Other roles pin both fields. Those pins take precedence over spawn overrides.
 Use an available unpinned agent with explicit settings and a complete brief when
-a task calls for another pair. Do not silently alias an unavailable model.
+a task calls for another Luna effort or a user-requested model change. Do not
+silently alias an unavailable model.
 
 The root owns dispatch, architecture, integration, visual decisions, frontend work
 requiring visual judgment, browser verification and final acceptance. Assign
@@ -60,7 +65,7 @@ The original skill and five roles were based on upstream
 `donvito/codex-astra-luna-orchestrator` commit
 `f5efba0f957a1e3f0671e629ccc2c655725a7e7b`, under
 `profiles/GPT6-SolMedium-LunaMax/`. The personal adaptations now include the
-active-root policy, Astra specialist efforts, explicit same-model review,
+active-root policy, Luna specialist efforts, explicit same-model review,
 ongoing dispatch and evidence ownership. This is a personal revision, not a
 claim that upstream has adopted it.
 
@@ -125,8 +130,8 @@ is gone or that a debug interface is permanent.
 
 The model/effort matrix was checked **2026-11-28** and includes both GPT-6.2 Astra
 and Sol at `low`, `medium`, `high`, `xhigh` and `max`. It does not claim account
-availability or client-only effort support. Verify the saved Sol High root, Astra
-Low/Medium specialists and any explicit session choice against the actual client.
+availability or client-only effort support. Verify the saved Sol High root, Luna
+Medium/High specialists and any explicit session choice against the actual client.
 Compatibility validates static selections; dynamic reviewer routing needs session
 evidence.
 

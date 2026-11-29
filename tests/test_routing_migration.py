@@ -118,8 +118,8 @@ keep = "unrelated"
         self.assertEqual(settings["model_reasoning_effort"], "high")
         self.assertTrue(settings["features"]["context_management"]["experimental_mode"])
         self.assertEqual(settings["agents"]["max_concurrent_threads_per_session"], 4)
-        self.assertEqual(settings["agents"]["default_subagent_model"], "gpt-6.2-astra")
-        self.assertEqual(settings["agents"]["default_subagent_reasoning_effort"], "medium")
+        self.assertEqual(settings["agents"]["default_subagent_model"], "gpt-6-luna")
+        self.assertEqual(settings["agents"]["default_subagent_reasoning_effort"], "high")
         self.assertNotIn("max_depth", config["agents"])
         self.assertEqual(config["default_permissions"], "workspace-tools")
         self.assertEqual(config["permissions"]["workspace-tools"]["description"], "local permission profile")
@@ -453,10 +453,10 @@ class SourceValidationTests(unittest.TestCase):
     def test_final_assignments_and_config(self):
         source = sync.validate_source_tree(self.repo)
         expected = {
-            "explorer": ("gpt-6.2-astra", "low"),
-            "worker": ("gpt-6.2-astra", "medium"),
-            "tester": ("gpt-6.2-astra", "medium"),
-            "researcher": ("gpt-6.2-astra", "medium"),
+            "explorer": ("gpt-6-luna", "medium"),
+            "worker": ("gpt-6-luna", "high"),
+            "tester": ("gpt-6-luna", "high"),
+            "researcher": ("gpt-6-luna", "medium"),
         }
         for role, pair in expected.items():
             doc = sync.parse(source[Path(f"orchestrator/agents/{role}.toml")].decode())
@@ -472,7 +472,7 @@ class SourceValidationTests(unittest.TestCase):
         self.assertEqual(settings["agents"]["max_concurrent_threads_per_session"], 4)
         self.assertEqual(
             (settings["agents"]["default_subagent_model"], settings["agents"]["default_subagent_reasoning_effort"]),
-            ("gpt-6.2-astra", "medium"),
+            ("gpt-6-luna", "high"),
         )
         self.assertEqual(len(source), 8)
         self.assertNotIn(sync.RETIRED_REFERENCE, sync.DESTINATIONS.values())
@@ -489,8 +489,8 @@ class SourceValidationTests(unittest.TestCase):
         self.assertIn("Explicitly pass the active root's exact model ID", skill)
         self.assertIn("Verify the resolved reviewer model", skill)
         self.assertIn("Use `xhigh` for substantial independent reviews when that exact model supports it", skill)
-        self.assertIn("explorer: `gpt-6.2-astra` at `low` reasoning", skill)
-        self.assertIn("researcher, worker and tester: `gpt-6.2-astra` at `medium` reasoning", skill)
+        self.assertIn("explorer and researcher: `gpt-6-luna` at `medium` reasoning", skill)
+        self.assertIn("worker and tester: `gpt-6-luna` at `high` reasoning", skill)
         self.assertIn("Reassess delegation after a worker returns", skill)
 
     def test_reviewer_rejects_either_static_pin(self):
@@ -572,10 +572,10 @@ class SourceValidationTests(unittest.TestCase):
 
         # Structural model support alone is insufficient: exact local effort must match.
         for model in payload["models"]:
-            if model["slug"] == "gpt-6.2-astra":
-                model["supported_reasoning_levels"] = [{"effort": "medium"}]
+            if model["slug"] == "gpt-6-luna":
+                model["supported_reasoning_levels"] = [{"effort": "high"}]
         path.write_text(json.dumps(payload))
-        with self.assertRaisesRegex(sync.SyncError, "explorer: gpt-6.2-astra/low"):
+        with self.assertRaisesRegex(sync.SyncError, "explorer: gpt-6-luna/medium"):
             sync.run_compatibility(self.repo, path)
 
         payload["models"] = [m for m in payload["models"] if m["slug"] != "gpt-6.2-sol"]

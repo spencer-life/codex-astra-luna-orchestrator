@@ -13,19 +13,25 @@ in Codex remains active for that primary session.
 
 | Specialist | Model / effort |
 | --- | --- |
-| explorer | GPT-6.2 Astra Low |
-| researcher, worker, tester | GPT-6.2 Astra Medium |
+| explorer | GPT-6 Luna Medium |
+| researcher | GPT-6 Luna Medium |
+| worker, tester | GPT-6 Luna High |
 | reviewer | Exact active-root model; explicitly selected supported xhigh for substantial reviews |
-| generic fallback | GPT-6.2 Astra Medium |
+| generic fallback | GPT-6 Luna High |
 
 The reviewer remains unpinned. Explicitly choose both model and effort, verify
-the resolved model, and disclose unavailable verification. Other role pins override
-conflicting spawn requests; use an unpinned agent for a task-specific pair.
+the resolved model, and disclose unavailable verification. A model-only request can
+inherit generic High; omitting both can select generic Luna. Other role pins override
+conflicting spawn requests; use an unpinned agent for another Luna effort or a
+user-requested model change.
 
-The [routing skill](orchestrator/skills/astra-orchestrator/SKILL.md) assigns ready
-independent work early and reassesses after results, resolved dependencies, failures
-and review findings. Reuse useful workers, keep file and check ownership explicit,
-and keep the root working on separate tasks while results are pending.
+Luna specialists keep delegated execution fast and lower cost while the root keeps
+hard reasoning and final judgment; do not silently promote execution workers to
+costlier models. The [routing skill](orchestrator/skills/astra-orchestrator/SKILL.md)
+assigns ready independent work early and reassesses after results, resolved
+dependencies, failures and review findings. Reuse useful workers, keep file and
+check ownership explicit, and keep the root working on separate tasks while results
+are pending.
 Four spawned workers is a ceiling, subject to the runtime's capacity.
 
 The root owns architecture, integration, visual decisions, frontend implementation

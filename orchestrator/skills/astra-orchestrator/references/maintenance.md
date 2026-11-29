@@ -38,9 +38,10 @@ A custom file recreated at a retired path after v7 remains unmanaged.
 
 The documented matrix was checked 2026-11-28 and includes both GPT-6.2 models.
 Structural validation does not prove availability in a particular account.
-The saved root remains GPT-6.2 Sol High; explorer uses Astra Low and the other
-non-review specialists and generic fallback use Astra Medium. Explicit primary
-session selections are preserved.
+The saved root remains GPT-6.2 Sol High; explorer and researcher use GPT-6 Luna
+Medium, while worker, tester and generic fallback use GPT-6 Luna High. Explicit
+primary session selections are preserved. Keep execution workers on Luna unless
+the user explicitly requests a model change; difficult reasoning stays at the root.
 
 Capture the installed client's effective model catalog through
 `orchestrator:compatibility -- --refresh-catalog`, or supply a genuine catalog
@@ -50,7 +51,7 @@ Its output may be cached; a new capture is not proof of a fresh server response.
 Verify provenance/freshness where material, and never fabricate catalog data.
 
 Non-review role pins override conflicting spawn settings. Use an available
-unpinned route with explicit model and effort when a task needs another pair.
+unpinned route with explicit model and effort when a task needs another Luna effort.
 The reviewer is intentionally unpinned: pass the active root's exact model and an
 explicit supported effort, normally xhigh for substantial reviews. Static catalog
 validation does not prove dynamic routing. Verify the resolved reviewer model

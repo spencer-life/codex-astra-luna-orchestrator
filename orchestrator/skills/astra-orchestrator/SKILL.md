@@ -12,7 +12,8 @@ The user's explicit instructions take precedence over this skill.
 - root: active session; maintained default `gpt-6.2-sol` at `high` reasoning
 - explorer and researcher: `gpt-6-luna` at `medium` reasoning
 - worker and tester: `gpt-6-luna` at `high` reasoning
-- reviewer: the active root model, in an independent no-edit review context
+- reviewer: the active root model, inherited by a direct child in an independent no-edit review context
+- generic fallback: inherit the active parent's model and effort
 
 Preserve an explicitly selected root model and effort. Use Luna for non-review
 delegation to prioritize speed and economical execution; keep difficult reasoning
@@ -20,11 +21,12 @@ and final judgment with the root. Preserve the worker models unless the user
 explicitly requests a change. If Luna is unavailable, report the limitation and
 handle feasible work at the root; do not silently substitute a costlier model.
 
-The non-review role files pin both settings; generic subagents default to Luna
-High. Role pins take precedence over spawn settings. When a task needs another
-supported Luna effort, use an available unpinned agent with an explicit model,
-effort and task brief; do not request a conflicting override through a pinned
-role. Raise effort for deeper investigation and lower it for a straightforward scan.
+The non-review role files pin both settings. Use these Luna roles for execution;
+if a generic worker is needed, explicitly select Luna and a supported effort.
+Generic model and effort defaults are unset so the reviewer can inherit the root.
+Role pins take precedence over spawn settings. For another supported Luna effort,
+use an unpinned agent with an explicit model, effort and task brief. Raise effort
+for deeper investigation and lower it for a straightforward scan.
 
 ## Delegation throughout the task
 
@@ -54,16 +56,17 @@ when the client exposes it and completed threads still consume capacity.
 
 ## Independent review
 
-For consequential changes, give a separate non-author the stable diff, requirements,
-constraints and existing validation evidence. Explicitly pass the active root's
-exact model ID and a supported review effort to the unpinned reviewer. Use `xhigh`
-for substantial independent reviews when that exact model supports it; otherwise
+For consequential changes, the root directly launches a separate non-author with
+the stable diff, requirements, constraints and existing validation evidence.
+Leave the reviewer model unset to inherit the active root model. Effort inherits
+as well unless overridden. Use `xhigh` for substantial independent reviews when
+that exact model supports it; override only effort for this purpose. Otherwise
 select a supported effort explicitly and report the difference.
 
-Verify the resolved reviewer model before relying on the review. If an older
-installed reviewer pins another model, use an unpinned independent agent with
-the exact root model and a no-edit brief. If the runtime cannot provide or verify
-a same-model reviewer, report the review gap; do not silently substitute another
+Verify the resolved reviewer model before relying on the review. If older
+installed defaults or role pins interfere, use an unpinned independent agent with
+the explicit root model and effort plus a no-edit brief. If the runtime cannot
+provide or verify a same-model reviewer, report the review gap; do not silently substitute another
 model. Check the resolved effort when exposed and disclose any uncertainty.
 
 Return localized fixes to their writer, resolve material disagreements at the

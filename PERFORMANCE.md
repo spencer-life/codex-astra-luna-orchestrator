@@ -8,8 +8,10 @@ This is an on-demand measurement reference.
 [PERSONAL.md](PERSONAL.md#current-defaults-and-routing) is the canonical routing
 table; the [skill](orchestrator/skills/astra-orchestrator/SKILL.md) owns execution.
 The saved root remains Sol High. Luna Medium/High specialists handle bounded work,
-and substantial independent review explicitly uses the active root model with a
-supported xhigh effort. Preserve explicit root choices and the four-worker ceiling.
+and independent review inherits the active root model, with a supported xhigh
+effort override for substantial work. Generic defaults are unset; use named Luna
+roles or explicit Luna settings for execution. Preserve explicit root choices and
+the four-worker ceiling.
 
 Keep small or tightly coupled tasks direct. Reassess delegation when a result,
 resolved dependency, failure or review finding exposes useful independent work.
@@ -27,15 +29,15 @@ for another Luna effort or a user-requested model change. Compare accepted outco
 and repair work before changing a default; model price alone does not determine
 total task cost.
 
-## Luna and Sol selection evidence
+## Why execution stays on Luna
 
 The [current model guide](https://learn.chatgpt.com/docs/model-selection) recommends
-Luna for bounded, repeatable work and Sol 6.2 Medium for bugs and features in
-existing codebases. For this setup, keep scans, factual lookups, prescribed edits,
-test execution and concise reporting on Luna. Sol is a candidate for independently
-owned, substantial implementation, ambiguous debugging or test design when the
-root has different work to do. This is a task-dependent recommendation, not an
-automatic model override or a measured speedup for this workflow.
+Luna for bounded, repeatable work and Sol 6.2 for broader engineering. This setup
+uses the root to define the solution and scope, Luna to execute bounded assignments,
+and an independent reviewer inheriting the root model to challenge the result.
+Keep scans, factual lookups, prescribed edits, testing and concise reporting on
+Luna. When an assignment exceeds its scope, the root refines the brief or handles
+the difficult part. There is no automatic promotion to Sol or Astra workers.
 
 Evidence checked **2026-11-28**:
 

@@ -9,5 +9,5 @@ experimental_mode = true
 [agents]
 enabled = true
 max_concurrent_threads_per_session = 4
-default_subagent_model = "gpt-6-luna"
-default_subagent_reasoning_effort = "high"
+# Generic model and effort are unset so unpinned agents inherit the active parent.
+# Execution roles pin Luna in their own files; the root launches the reviewer.

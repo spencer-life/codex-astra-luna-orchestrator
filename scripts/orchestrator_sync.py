@@ -91,6 +91,9 @@ LEGACY_AGENT_KEYS = {
 AGENT_KEYS = {
     "enabled",
     "max_concurrent_threads_per_session",
+}
+LEGACY_FALLBACK_AGENT_KEYS = {
+    *AGENT_KEYS,
     "default_subagent_model",
     "default_subagent_reasoning_effort",
 }
@@ -147,9 +150,10 @@ DESTINATIONS_BY_VERSION = {
     5: V4_V5_DESTINATIONS,
     6: V3_V6_DESTINATIONS,
     7: DESTINATIONS,
+    8: DESTINATIONS,
 }
 V1_ADDED_SOURCES = set(REFERENCE_FILES)
-STATE_VERSION = 7
+STATE_VERSION = 8
 # Documentation snapshot, not an assertion about any account's live availability.
 # https://developers.openai.com/api/docs/models/gpt-6.1-terra
 # https://developers.openai.com/api/docs/models/gpt-6.2-sol
@@ -343,9 +347,7 @@ def run_compatibility(repo: Path, catalog_path: Path) -> dict[str, Any]:
     """Check explicit selections against a caller-supplied local model catalog."""
     contents = validate_source_tree(repo)
     settings = source_settings(contents)
-    pairs = [("root", settings["model"], settings["model_reasoning_effort"]),
-             ("fallback", settings["agents"]["default_subagent_model"],
-              settings["agents"]["default_subagent_reasoning_effort"])]
+    pairs = [("root", settings["model"], settings["model_reasoning_effort"])]
     for name in ROLE_NAMES:
         if name == DYNAMIC_REVIEW_ROLE:
             continue  # Review uses the active root model, not a static role pin.
@@ -576,14 +578,7 @@ def parse_source_config(data: bytes) -> dict[str, Any]:
         or agents["max_concurrent_threads_per_session"] < 1
     ):
         fail("agents.max_concurrent_threads_per_session must be at least 1")
-    for key in ("default_subagent_model", "default_subagent_reasoning_effort"):
-        if not isinstance(agents[key], str) or not agents[key].strip():
-            fail(f"agents.{key} must be a non-empty string")
     validate_model_effort(str(doc["model"]), str(doc["model_reasoning_effort"]))
-    validate_model_effort(
-        str(agents["default_subagent_model"]),
-        str(agents["default_subagent_reasoning_effort"]),
-    )
     return {
         "model": str(doc["model"]),
         "model_reasoning_effort": str(doc["model_reasoning_effort"]),
@@ -592,7 +587,13 @@ def parse_source_config(data: bytes) -> dict[str, Any]:
                 "experimental_mode": plain_value(context_management["experimental_mode"])
             }
         },
-        "agents": {key: plain_value(agents[key]) for key in AGENT_KEYS},
+        "agents": {
+            **{key: plain_value(agents[key]) for key in AGENT_KEYS},
+            # None records ownership of absence so an installed fallback cannot
+            # silently override inherited root model and effort.
+            "default_subagent_model": None,
+            "default_subagent_reasoning_effort": None,
+        },
     }
 
 
@@ -719,7 +720,9 @@ def parse_config_bytes(data: bytes, path: Path) -> Any:
 
 
 def managed_agent_keys(version: int) -> set[str]:
-    return LEGACY_AGENT_KEYS if version in (1, 2) else AGENT_KEYS
+    if version in (1, 2):
+        return LEGACY_AGENT_KEYS
+    return LEGACY_FALLBACK_AGENT_KEYS
 
 
 def get_managed_settings(doc: Any, *, version: int = STATE_VERSION) -> dict[str, Any]:
@@ -732,7 +735,7 @@ def get_managed_settings(doc: Any, *, version: int = STATE_VERSION) -> dict[str,
             fail(f"installed config is missing managed setting: {key}")
         result[key] = plain_value(doc[key])
 
-    if version in (3, 4, 6, 7):
+    if version in (3, 4, 6, 7, 8):
         features = doc.get("features")
         context_management = features.get("context_management") if isinstance(features, dict) else None
         if not isinstance(context_management, dict) or "experimental_mode" not in context_management:
@@ -744,10 +747,16 @@ def get_managed_settings(doc: Any, *, version: int = STATE_VERSION) -> dict[str,
         }
 
     keys = managed_agent_keys(version)
+    optional_absence_keys = (
+        {"default_subagent_model", "default_subagent_reasoning_effort"}
+        if version == 8 else set()
+    )
     for key in keys:
-        if key not in agents:
+        if key not in agents and key not in optional_absence_keys:
             fail(f"installed config is missing managed setting: agents.{key}")
-    result["agents"] = {key: plain_value(agents[key]) for key in keys}
+    result["agents"] = {
+        key: plain_value(agents[key]) if key in agents else None for key in keys
+    }
     return result
 
 
@@ -779,7 +788,10 @@ def merged_config_bytes(
         doc["features"]["context_management"]["experimental_mode"] = context_setting
 
     for key, value in settings["agents"].items():
-        if plain_value(doc["agents"].get(key)) != value:
+        if value is None:
+            if key in {"default_subagent_model", "default_subagent_reasoning_effort"} and key in doc["agents"]:
+                del doc["agents"][key]
+        elif plain_value(doc["agents"].get(key)) != value:
             doc["agents"][key] = value
     if retire_max_depth and "max_depth" in doc["agents"]:
         del doc["agents"]["max_depth"]
@@ -1228,6 +1240,16 @@ def run_plan(repo: Path, home: Path) -> dict[str, Any]:
     changes = [str(path.relative_to(home)) for path, data in targets.items()
                if not path.exists() or path.read_bytes() != data]
     changes.extend(sorted(str(path.relative_to(home)) for path in retirements))
+    config_dest = destinations[SOURCE_CONFIG]
+    installed_agents = read_installed_config(config_dest).get("agents", {})
+    target_agents = parse_config_bytes(targets[config_dest], config_dest).get("agents", {})
+    removed_settings = sorted(
+        f"agents.{key}"
+        for key in ("default_subagent_model", "default_subagent_reasoning_effort")
+        if key in installed_agents and key not in target_agents
+    )
+    if state and state["version"] in (1, 2) and "max_depth" in installed_agents and "max_depth" not in target_agents:
+        removed_settings.append("agents.max_depth")
     return {
         "source_commit": git_output(repo, "rev-parse", "--verify", "HEAD", check=False) or None,
         "state": "installed" if state else "bootstrap-required",
@@ -1236,7 +1258,7 @@ def run_plan(repo: Path, home: Path) -> dict[str, Any]:
         "migration": migration_label(state),
         "new_files": sorted(str(path.relative_to(home)) for path in additions),
         "removed_files": sorted(str(path.relative_to(home)) for path in retirements),
-        "removed_settings": ["agents.max_depth"] if state and state["version"] in (1, 2) else [],
+        "removed_settings": removed_settings,
     }
 
 

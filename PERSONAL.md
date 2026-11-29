@@ -6,8 +6,8 @@ Use **https://github.com/spencer-life/codex-astra-luna-orchestrator/tree/persona
 Read [AGENTS.md](AGENTS.md) before repository changes. Installed files are applied
 copies of the maintained source:
 
-- `orchestrator/config.toml`: saved root, four owned agent settings and the retained
-  experimental context setting.
+- `orchestrator/config.toml`: saved root, agent enablement/concurrency, inherited
+  generic model/effort defaults and the retained experimental context setting.
 - `orchestrator/agents/*.toml`: five specialist instructions.
 - `orchestrator/skills/astra-orchestrator/SKILL.md`: the execution workflow.
 - Its `references/maintenance.md`: on-demand maintenance guidance.
@@ -30,20 +30,27 @@ Astra, Sol or Luna sessions.
 | researcher | GPT-6 Luna Medium | Version-specific facts; no edits |
 | worker | GPT-6 Luna High | Assigned non-visual implementation |
 | tester | GPT-6 Luna High | Focused verification; edits only to assigned tests |
-| reviewer | Exact active-root model, explicit supported review effort | Independent no-edit review |
-| generic fallback | GPT-6 Luna High | Explicitly scoped work |
+| reviewer | Inherits the active root model; supported review effort | Independent no-edit review |
+| generic fallback | Default: inherits the active parent's model and effort | Unpinned route |
 
 Luna specialists keep delegated execution fast and lower cost while the root keeps
 hard reasoning, architecture, integration and final judgment. Do not silently
 promote execution workers to costlier models.
 
-For substantial independent reviews select `xhigh` when the active model supports
-it; otherwise explicitly choose a supported effort and disclose the difference.
-Both reviewer fields remain unpinned. A model-only request can inherit the generic
-High effort; omitting both can select the generic Luna model. Verify the
-resolved model before relying on review and disclose any effort uncertainty.
+The root launches the reviewer directly. Both reviewer fields and both generic
+subagent defaults are unset, so new reviewers inherit the root's active model and
+effort at spawn time. For substantial independent reviews, override only effort
+with `xhigh` when supported; otherwise select a supported effort and disclose the
+difference. Verify the resolved model and disclose any effort uncertainty.
+
+Omit `agents.default_subagent_model` and `agents.default_subagent_reasoning_effort`
+to select inheritance; `"default"` is not a model ID. This is confirmed in published
+[Codex 0.172.0 child configuration](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/core/src/agent/child_config.rs)
+and the [subagent guide](https://learn.chatgpt.com/docs/agent-configuration/subagents).
 
 Other roles pin both fields. Those pins take precedence over spawn overrides.
+Use those Luna roles for ordinary execution; explicitly select Luna and a supported
+effort when a generic worker is needed, since the unpinned fallback inherits.
 Use an available unpinned agent with explicit settings and a complete brief when
 a task calls for another Luna effort or a user-requested model change. Do not
 silently alias an unavailable model.
@@ -65,7 +72,7 @@ The original skill and five roles were based on upstream
 `donvito/codex-astra-luna-orchestrator` commit
 `f5efba0f957a1e3f0671e629ccc2c655725a7e7b`, under
 `profiles/GPT6-SolMedium-LunaMax/`. The personal adaptations now include the
-active-root policy, Luna specialist efforts, explicit same-model review,
+active-root policy, Luna specialist efforts, inherited same-model review,
 ongoing dispatch and evidence ownership. This is a personal revision, not a
 claim that upstream has adopted it.
 
@@ -132,27 +139,29 @@ The model/effort matrix was checked **2026-11-28** and includes both GPT-6.2 Ast
 and Sol at `low`, `medium`, `high`, `xhigh` and `max`. It does not claim account
 availability or client-only effort support. Verify the saved Sol High root, Luna
 Medium/High specialists and any explicit session choice against the actual client.
-Compatibility validates static selections; dynamic reviewer routing needs session
-evidence.
+Compatibility validates the five static selections: saved root and four Luna roles.
+Inherited fallback and reviewer routing require session evidence.
 
 After changed configuration or instructions are applied, use a new Codex session.
 Apply does not restart running work or replace an explicit model choice.
 
-## Receipt version 7 migration
+## Receipt version 8 migration
 
-The v7 source has eight managed files: config, five roles, skill and one reference.
-Migration goes directly from a supported v1–v6 receipt to the current layout.
+The v8 source has eight managed files: config, five roles, skill and one reference.
+Migration goes directly from a supported v1–v7 receipt to the current layout.
 
 - v1 adds the current maintenance reference and retires its obsolete roles.
 - v2 retires its obsolete roles; v1/v2 also retire managed `agents.max_depth`.
 - v4/v5 retire the old UI specialist only when it matches the receipt.
 - v2–v6 retire the obsolete reference that those receipts owned.
+- v1–v7 remove their managed generic model and effort overrides. The v8 receipt
+  manages their absence; reintroducing either setting is managed drift.
 - Files never owned by a prior receipt remain untouched. In particular, v1
   custom reference files and custom UI roles outside the owning versions remain.
 - A changed, missing or symlinked receipt-owned retired file stops migration.
 
 Backups include affected files and the matching prior receipt. Failed apply restores
-them. Once v7 no longer owns a retired path, a custom file recreated there remains
+them. From v7 onward, a custom file recreated at a retired file path remains
 unmanaged.
 
 ## Protection and recovery

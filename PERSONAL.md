@@ -34,21 +34,23 @@ Configured specialists:
 - researcher: GPT-6 Luna Medium, read-only
 - worker: GPT-6 Luna High, workspace-write
 - tester: GPT-6 Luna High, workspace-write
-- reviewer: GPT-6.2 Sol High, read-only
+- reviewer: active root model, explicitly selected at spawn, read-only
 - generic fallback: GPT-6 Luna High
 
 The maintained skill is based on upstream `donvito/codex-astra-luna-orchestrator`
 commit `f5efba0`, file
 `profiles/GPT6-SolMedium-LunaMax/agents/skills/astra-orchestrator/SKILL.md`.
 The source skill was adapted to preserve this setup's active-root behavior and
-configured specialist efforts, set the reviewer to GPT-6.2 Sol High, and link the
-two repository reference files required by source validation.
+configured non-review specialist efforts, require same-model independent review,
+and link the two repository reference files required by source validation. The
+reviewer is intentionally unpinned; verify the spawned reviewer resolves to the
+active root model rather than the generic Luna default.
 
 The original five role files in `orchestrator/agents/` follow upstream profile
 `profiles/GPT6-SolMedium-LunaMax/codex/agents/` at commit
-`f5efba0f957a1e3f0671e629ccc2c655725a7e7b`. They retain only this setup's
-current `model` and `model_reasoning_effort` values; all other role content
-comes directly from that upstream profile. The root handles visual design,
+`f5efba0f957a1e3f0671e629ccc2c655725a7e7b`. Non-review roles retain this setup's
+model and effort pins. The reviewer role keeps upstream review guidance with
+model and effort unpinned. The root handles visual design,
 UI implementation that needs visual judgment, and browser/computer-use checks.
 Non-visual subtasks can still be delegated when useful.
 
@@ -75,7 +77,7 @@ parent sandbox and permissions. Non-edit instructions are not separate sandbox
 restrictions. The merge/apply path preserves machine-local settings.
 
 Before applying v6, confirm a fresh local catalog advertises `gpt-6.2-sol/high`
-for root and reviewer and the configured Luna pairs. Audio device and realtime
+for the default root and the configured Luna pairs. Audio device and realtime
 preferences remain machine-local.
 
 ## Review, commit, and apply

@@ -1,12 +1,11 @@
 name = "reviewer"
 description = "Read-only code reviewer. Use after implementation to find correctness, security, regression, concurrency, data-integrity, and missing-test risks."
 
-model = "gpt-6.2-sol"
-model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 
 developer_instructions = """
-You are an independent code review subagent.
+You are an independent code review subagent. The caller must explicitly select
+the active lead model when launching this role.
 
 Review the actual change, not the intended story.
 

@@ -403,6 +403,8 @@ class UpstreamAndFreshCatalogTests(unittest.TestCase):
         settings = SYNC.source_settings(contents)
         pairs.add((settings["agents"]["default_subagent_model"], settings["agents"]["default_subagent_reasoning_effort"]))
         for role in SYNC.ROLE_NAMES:
+            if role == SYNC.DYNAMIC_REVIEW_ROLE:
+                continue
             data = SYNC.parse((self.repo / "orchestrator/agents" / f"{role}.toml").read_text(encoding="utf-8"))
             pairs.add((data["model"], data["model_reasoning_effort"]))
         catalog = json.dumps({"models": [

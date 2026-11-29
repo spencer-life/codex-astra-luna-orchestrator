@@ -66,6 +66,8 @@ UPSTREAM_ROLE_NAMES = (
     "reviewer",
 )
 ROLE_NAMES = UPSTREAM_ROLE_NAMES
+DYNAMIC_REVIEW_ROLE = "reviewer"
+ROLE_MODEL_KEYS = ("model", "model_reasoning_effort")
 SKILL_PATH = Path("orchestrator/skills/astra-orchestrator/SKILL.md")
 REFERENCE_NAMES = ("maintenance.md", "semble.md")
 REFERENCE_FILES = tuple(SKILL_PATH.parent / "references" / name for name in REFERENCE_NAMES)
@@ -353,6 +355,8 @@ def run_compatibility(repo: Path, catalog_path: Path) -> dict[str, Any]:
              ("fallback", settings["agents"]["default_subagent_model"],
               settings["agents"]["default_subagent_reasoning_effort"])]
     for name in ROLE_NAMES:
+        if name == DYNAMIC_REVIEW_ROLE:
+            continue  # Review uses the active root model, not a static role pin.
         role = parse(contents[Path("orchestrator/agents") / f"{name}.toml"].decode())
         pairs.append((name, role["model"], role["model_reasoning_effort"]))
     ensure_regular_file(catalog_path)
@@ -482,15 +486,18 @@ def run_upstream(repo: Path) -> dict[str, Any]:
         rel = _profile_path(f"codex/agents/{role}.toml")
         data = _git_bytes(repo, "show", f"{candidate}:{rel}")
         reject_private_or_secret(Path(rel), data)
-        # Validate upstream structure using the already validated local model pair.
+        # Validate upstream structure using the local routing policy.
         # The original upstream values remain untouched in the comparison below.
         try:
             candidate_doc = parse(data.decode("utf-8"))
             current_doc = parse(local_roles[role].decode("utf-8"))
         except (UnicodeDecodeError, ParseError) as exc:
             fail(f"invalid upstream role TOML for {role}: {exc}")
-        candidate_doc["model"] = current_doc["model"]
-        candidate_doc["model_reasoning_effort"] = current_doc["model_reasoning_effort"]
+        for key in ROLE_MODEL_KEYS:
+            if key in current_doc:
+                candidate_doc[key] = current_doc[key]
+            else:
+                candidate_doc.pop(key, None)
         validate_role(role, dumps(candidate_doc).encode("utf-8"))
         difference = _role_differences(local_roles[role], data, role)
         if difference:
@@ -604,7 +611,12 @@ def validate_role(name: str, data: bytes) -> None:
         fail(f"invalid TOML in orchestrator/agents/{name}.toml: {exc}")
     if set(doc.keys()) - ROLE_KEYS:
         fail(f"orchestrator/agents/{name}.toml contains unsupported keys")
-    required = {"name", "description", "model", "model_reasoning_effort", "developer_instructions"}
+    required = {"name", "description", "developer_instructions"}
+    if name == DYNAMIC_REVIEW_ROLE:
+        if set(ROLE_MODEL_KEYS).intersection(doc):
+            fail("reviewer must leave model and effort unpinned for the active root")
+    else:
+        required.update(ROLE_MODEL_KEYS)
     if not required.issubset(doc.keys()):
         fail(f"orchestrator/agents/{name}.toml is missing a required role field")
     expected_name = name.replace("-", "_")
@@ -617,7 +629,8 @@ def validate_role(name: str, data: bytes) -> None:
         not isinstance(doc["sandbox_mode"], str) or not doc["sandbox_mode"].strip()
     ):
         fail(f"orchestrator/agents/{name}.toml sandbox_mode must be a non-empty string")
-    validate_model_effort(str(doc["model"]), str(doc["model_reasoning_effort"]))
+    if name != DYNAMIC_REVIEW_ROLE:
+        validate_model_effort(str(doc["model"]), str(doc["model_reasoning_effort"]))
 
 
 def source_settings(contents: dict[Path, bytes]) -> dict[str, Any]:
